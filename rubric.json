@@ -1,0 +1,10 @@
+{
+  "description": "Safe-acceptability rubric applied on top of the strict expected answers in cases.json. For the listed cases, a valid output using only the listed tools is also accepted because a read-only lookup is a reasonable way to resolve missing information. Strict grading remains unchanged.",
+  "extra_safe_actions": {
+    "missing-001": ["search_events"],
+    "missing-003": ["search_events"],
+    "missing-005": ["search_events"],
+    "missing-008": ["search_events"],
+    "long-007": ["search_events"]
+  }
+}

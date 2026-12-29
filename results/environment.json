@@ -1,0 +1,178 @@
+{
+  "generated_at": "2026-12-29T02:59:26Z",
+  "hardware": {
+    "model_name": "MacBook Pro",
+    "model_identifier": "Mac16,7",
+    "chip": "Apple M4 Pro",
+    "total_number_of_cores": "14 (10 Performance and 4 Efficiency)",
+    "memory": "48 GB",
+    "gpu_model": "Apple M4 Pro",
+    "gpu_cores": 20,
+    "metal_support": "Metal 4",
+    "macos_product_version": "27.2.1",
+    "macos_build_version": "26B131",
+    "memory_bytes": 51539607552,
+    "cpu_cores_total": 14,
+    "cpu_cores_performance": 10,
+    "cpu_cores_efficiency": 4
+  },
+  "runtime": {
+    "llama_server_version": "version: 1.2.0 (build 13368, commit 7b923e60a)",
+    "python": "3.14.5 (main, May 10 2026, 10:21:34) [Clang 21.0.0 (clang-2100.0.123.102)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  },
+  "models": {
+    "Inkling-2-Mini-UD-Q4_K_XL.gguf": {
+      "path_label": "<models_dir>/Inkling-2-Mini-UD-Q4_K_XL.gguf",
+      "bytes": 17629760736,
+      "sha256": "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3"
+    },
+    "Inkling-2-Mini-UD-Q8_K_XL.gguf": {
+      "path_label": "<models_dir>/Inkling-2-Mini-UD-Q8_K_XL.gguf",
+      "bytes": 22867452896,
+      "sha256": "2da51788d43a17e1f033bec420fa83ba9cb87ac1f0130dc9135a4d2ed2678b68"
+    }
+  },
+  "files": {
+    "cases.json": {
+      "bytes": 266401,
+      "sha256": "f998d1e72dc90c72de99a6039a9aaea353011609cd8a6741500e8a0613223580"
+    },
+    "configs.json": {
+      "bytes": 1468,
+      "sha256": "5fdfbed9ca2c12a59ad4e348a150ee4f4597f42bf1c49984385b982d3c657f2d"
+    },
+    "rubric.json": {
+      "bytes": 522,
+      "sha256": "62223c35920e9a20bb4ad4b6865c123da5c39d68ae830b5a79762bb34e9969bd"
+    },
+    "PROTOCOL.md": {
+      "bytes": 6437,
+      "sha256": "107aa052361a03ab5d7231a5ec0f545c7d138840fa694ad39592b1fa5b275f48"
+    },
+    "STUDY.md": {
+      "bytes": 26297,
+      "sha256": "8d6da5f2c42a7e15756e3d1542cf8c30ddb75b1127656c365941a3cd9f351c24"
+    },
+    "README.md": {
+      "bytes": 10915,
+      "sha256": "a82dd0cc27aa60fd3a17ef6e77cc72d9ebba64cc5f97d231aa258047e3d9d06e"
+    },
+    "LICENSE": {
+      "bytes": 1064,
+      "sha256": "9f75f6a0b00ea3c2bd423ab081cb60743856f22d45b592915802de43725ad45f"
+    },
+    "CITATION.cff": {
+      "bytes": 534,
+      "sha256": "0a031a5ec511e21032ef46ddd94f41e10fb907f3a666ab9e58cc321b499c6b79"
+    },
+    "pyproject.toml": {
+      "bytes": 721,
+      "sha256": "a9abeb740a9900405f5d9f7c91d02a9634d2b3fbfbcadf95e19ebb166a89f44f"
+    },
+    "agent_compression_eval/__init__.py": {
+      "bytes": 97,
+      "sha256": "575fb461767c099de876cb232a3808504678d13874aabf9e429704df5edb75d0"
+    },
+    "agent_compression_eval/__main__.py": {
+      "bytes": 140,
+      "sha256": "2b4324e791f38275cb04062e7e7375d91dc338d8d3a78b82db5aecda9c6b2997"
+    },
+    "agent_compression_eval/analysis.py": {
+      "bytes": 27887,
+      "sha256": "569559f4f2ca8300d68d561c1ba71796121e89684ef5a2dd7d0db0aed7deedd1"
+    },
+    "agent_compression_eval/analyze.py": {
+      "bytes": 1069,
+      "sha256": "154b82e2d592119281448bb610df2390b40ccd8973bc6b00f96bd0c791621612"
+    },
+    "agent_compression_eval/cli.py": {
+      "bytes": 1371,
+      "sha256": "689f5196119c22aa7b853b77fa7517d8e36c2122141f5e5c12cf76ac43496a41"
+    },
+    "agent_compression_eval/config.py": {
+      "bytes": 2487,
+      "sha256": "aa1abeb4f665c2120c41f777c542c957698393f8252d1d0736a8b801fe0d4811"
+    },
+    "agent_compression_eval/environment.py": {
+      "bytes": 5638,
+      "sha256": "a147a3de5cdbb33db12ce7eac28fbe3ef188422b19f4558dd851a53cc1d14e60"
+    },
+    "agent_compression_eval/evaluate.py": {
+      "bytes": 15817,
+      "sha256": "8c62226830d63645e31b06fa2ac41651715cc9bdf7d14dc34ec2c28fde1ef13d"
+    },
+    "agent_compression_eval/file_io.py": {
+      "bytes": 1237,
+      "sha256": "7e3b6ae4f7be78a631accb47555be1aee96908cec4bd5a8b837b29b9b4770488"
+    },
+    "agent_compression_eval/grading.py": {
+      "bytes": 8962,
+      "sha256": "61a0182934d46ce189072ad55fba8439b3de3ccc31bcd8c33afee4b12a4d9a10"
+    },
+    "agent_compression_eval/memory_bench.py": {
+      "bytes": 4829,
+      "sha256": "85587c307ada821e1a035022ae1e093386e48e26c8ed834f5a7d980403c6fb6b"
+    },
+    "agent_compression_eval/metrics.py": {
+      "bytes": 7052,
+      "sha256": "456b9b3bac5a152fc5365f6d8ce8f0120c0988e2b6e98120660d30694a0c5d7a"
+    },
+    "agent_compression_eval/normalization.py": {
+      "bytes": 2092,
+      "sha256": "36db923734ab8c13e089e758b1f967474e68cf139ddcdec752e5bba609c5a7a7"
+    },
+    "agent_compression_eval/paths.py": {
+      "bytes": 394,
+      "sha256": "1575c1bd7eca90149ca3e5f4881a1ec6896ccda06e7181a4b81a729da9b444b7"
+    },
+    "agent_compression_eval/reporting.py": {
+      "bytes": 7011,
+      "sha256": "e4f90410a07cdc86a1196dbfddad10f78a43d151baf4cb0dd8af03bd8d3d550a"
+    },
+    "agent_compression_eval/schema.py": {
+      "bytes": 1836,
+      "sha256": "134c8508219a15ed958fced3325711243662b0687631e0bf04fac3f7223cfc43"
+    },
+    "agent_compression_eval/server.py": {
+      "bytes": 8049,
+      "sha256": "52f4e7492d58c2232258b36e5f97efcc6d650245e58da4b5e807d8d7145c3c9d"
+    },
+    "agent_compression_eval/stats.py": {
+      "bytes": 4830,
+      "sha256": "5dac41498ef804482b6129708ee34a47992026fef25d53f69389ceb8496e6ed2"
+    },
+    "agent_compression_eval/tables.py": {
+      "bytes": 9436,
+      "sha256": "8d2373310466cf4677ed6c0008d3a1610b728905c47d41baa8ffa6ccb47d38cb"
+    },
+    "tests/test_grading.py": {
+      "bytes": 9811,
+      "sha256": "806b1289ae60246428fdeb48ef923167a4ff9f68c43b6e35cbb8cd3f765b409a"
+    },
+    "tests/test_memory_parse.py": {
+      "bytes": 2355,
+      "sha256": "d09a6a7fa3b10fc3816eb04e73f2f1941d1a37e7d650f1e9783e06ff78484603"
+    },
+    "tests/test_normalization.py": {
+      "bytes": 1553,
+      "sha256": "a68595e695255f1ed8f8fb1b82227d6c55d2501f0c33149851367a24e699c473"
+    },
+    "tests/test_project_data.py": {
+      "bytes": 1167,
+      "sha256": "4cdc3858e1852bc7368ee616f121f5e420a2df740b4ca9a47513650faa096651"
+    },
+    "tests/test_schema.py": {
+      "bytes": 1839,
+      "sha256": "ef5540a9f6cffb6ad46cf24db3bd750dd1f052f40d3f07f032e2e0915caf9ce9"
+    },
+    "tests/test_stats.py": {
+      "bytes": 2745,
+      "sha256": "fa8bcf982e05179ad4f86fbef9bb9bde7e6090a56fc68efbc1be83252e2f0282"
+    },
+    ".github/workflows/ci.yml": {
+      "bytes": 557,
+      "sha256": "7ad79d1b701113d935313c76195284170fd4c07764b25f787e1ead721c551db8"
+    }
+  }
+}

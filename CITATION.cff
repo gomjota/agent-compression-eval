@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code, data, or report, please cite it as below."
+title: "Weight and KV-Cache Compression Change Next-Action Decisions in a Tool-Using Model: A Controlled Case Study on Inkling 2 Mini"
+type: report
+authors:
+  - given-names: Juan
+    family-names: Gómez
+    alias: gomjota
+date-released: 2026-12-28
+license: MIT
+repository-code: "https://github.com/gomjota/agent-compression-eval"
+keywords:
+  - language-model compression
+  - quantization
+  - KV cache
+  - tool calling
+  - agent evaluation
