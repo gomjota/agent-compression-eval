@@ -15,7 +15,7 @@ from typing import Any
 from .config import EvaluationSettings, ModelConfiguration
 
 _ROW_RE = re.compile(
-    r"\|\s*-\s*(MTL0[^|]*)\s*\|\s*(\d+)\s*=\s*(\d+)\s*\+\s*\(\s*(\d+)\s*=\s*(\d+)\s*\+\s*(\d+)\s*\+\s*(\d+)\s*\)"
+    r"\|\s*-\s*([A-Za-z0-9_]+(?:\s*\([^|]*\))?)\s*\|\s*(\d+)\s*=\s*(\d+)\s*\+\s*\(\s*(\d+)\s*=\s*(\d+)\s*\+\s*(\d+)\s*\+\s*(\d+)\s*\)"
 )
 _KV_RE = re.compile(
     r"(llama_kv_cache|llama_memory_recurrent):\s+size\s*=\s*([\d.]+)\s*(MiB|GiB)"
@@ -170,9 +170,7 @@ def parse_llama_memory(log_text: str) -> dict[str, Any]:
     """Parse model, context, compute and KV allocation lines from a llama log."""
     rows: dict[str, dict[str, int]] = {}
     for match in _ROW_RE.finditer(log_text):
-        label = match.group(1).strip()
-        if label.startswith("MTL0"):
-            label = "MTL0"
+        label = match.group(1).strip().split()[0]
         rows[label] = {
             "total_mib": int(match.group(2)),
             "free_mib": int(match.group(3)),
@@ -197,11 +195,11 @@ def parse_llama_memory(log_text: str) -> dict[str, Any]:
         else:
             recurrent_total += size
 
-    mtl = rows.get("MTL0")
+    device = rows.get("MTL0") or rows.get("CUDA0") or next(iter(rows.values()), None)
     return {
-        "model_mib": mtl["model_mib"] if mtl else None,
-        "context_mib": mtl["context_mib"] if mtl else None,
-        "compute_mib": mtl["compute_mib"] if mtl else None,
+        "model_mib": device["model_mib"] if device else None,
+        "context_mib": device["context_mib"] if device else None,
+        "compute_mib": device["compute_mib"] if device else None,
         "device_rows": rows,
         "kv_cache_mib": round(kv_total, 2),
         "recurrent_state_mib": round(recurrent_total, 2),

@@ -134,6 +134,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--label", default=None)
     parser.add_argument("--only", nargs="+", default=None, help="Config names to run")
+    parser.add_argument("--case-ids", nargs="+", default=None)
     parser.add_argument("--include-categories", nargs="+", default=None)
     parser.add_argument("--exclude-categories", nargs="+", default=None)
     parser.add_argument("--baseline", default=None)
@@ -196,6 +197,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Invalid cases file: {exc}", file=sys.stderr)
         return 1
 
+    if args.case_ids:
+        wanted_cases = set(args.case_ids)
+        cases = [case for case in cases if case["id"] in wanted_cases]
+        if not cases:
+            print("No cases matched --case-ids", file=sys.stderr)
+            return 1
     if args.include_categories or args.exclude_categories:
         include = set(args.include_categories or [])
         exclude = set(args.exclude_categories or [])
@@ -387,6 +394,7 @@ def main(argv: list[str] | None = None) -> int:
         "cases_sha256": sha256_file(args.cases),
         "cases_count": len(case_ids),
         "case_filters": {
+            "case_ids": args.case_ids,
             "include_categories": args.include_categories,
             "exclude_categories": args.exclude_categories,
         },

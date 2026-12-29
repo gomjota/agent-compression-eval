@@ -1,0 +1,152 @@
+{
+  "generated_at": "2026-12-29T04:33:42Z",
+  "hardware": {
+    "platform": "Modal L40S GPU, CUDA 12.8.1 container",
+    "gpu": "NVIDIA L40S, 46068 MiB, 620.70.10, 8.9",
+    "cuda": "container CUDA 12.8.1; driver UMD 13.5",
+    "gpu_environment_captured_at": "2026-12-29T04:29:45Z"
+  },
+  "runtime": {
+    "llama_server_version": "version: 1.2.0-dev (build 13368, commit 7b923e60a)",
+    "python": "3.12.15 (main, Oct 21 2026, 17:49:21) [Clang 23.1.3 ]",
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.39"
+  },
+  "models": {
+    "Inkling-2-Mini-UD-Q4_K_XL.gguf": {
+      "path_label": "<models_dir>/Inkling-2-Mini-UD-Q4_K_XL.gguf",
+      "bytes": 17629760736,
+      "sha256": "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3"
+    },
+    "Inkling-2-Mini-UD-Q8_K_XL.gguf": {
+      "path_label": "<models_dir>/Inkling-2-Mini-UD-Q8_K_XL.gguf",
+      "bytes": 22867452896,
+      "sha256": "2da51788d43a17e1f033bec420fa83ba9cb87ac1f0130dc9135a4d2ed2678b68"
+    }
+  },
+  "files": {
+    "cases_v2.json": {
+      "bytes": 3813492,
+      "sha256": "4f919d3f6bd86aecf0eee4af6199ece35c55b82317d9163a66e5e44cd8f00601"
+    },
+    "configs_v2.json": {
+      "bytes": 1469,
+      "sha256": "061b86edf95c7a28998ff371b25b0a1b3e8100dca15ff548828f46fdf0ace5b5"
+    },
+    "rubric_v2.json": {
+      "bytes": 3536,
+      "sha256": "2b7ff3686f9f5e736321cc77ad3a3700777e0445fd50e0cec687a4888ba0783d"
+    },
+    "PROTOCOL_V2.md": {
+      "bytes": 7510,
+      "sha256": "b1e8f78bbf944c4421b94beea689bb031dcb748516329adce5ccab8707271151"
+    },
+    "study_v2.json": {
+      "bytes": 530,
+      "sha256": "c0df408c826146e89095313ed744a898f3abde097de4e69618e6c11accf87caf"
+    },
+    "STUDY_V2.md": {
+      "bytes": 26042,
+      "sha256": "8eb938bd5a098259abb0adab03e1790c71b1d9636a3f23eaa700cb9067bd73db"
+    },
+    "README.md": {
+      "bytes": 12754,
+      "sha256": "7007d519f949acb0fe1b650a39a1c73b6fbf42a03ae4fd057d61113242bc623c"
+    },
+    "CITATION.cff": {
+      "bytes": 511,
+      "sha256": "a541451f1b88b4859837ac80bdc2e230386b8611ff153625de788ba9dc41ceaa"
+    },
+    "scripts/build_v2_dataset.py": {
+      "bytes": 108776,
+      "sha256": "1918f917871c953cdf46a2bfe320ae6e889dd1b8313d91ae3cf42c57930d501c"
+    },
+    "scripts/modal_eval.py": {
+      "bytes": 11595,
+      "sha256": "491644ed7fffd6428ea8eb61b07bab2d8957dc95d0adf495719804817ed21006"
+    },
+    "scripts/assemble_v2_runs.py": {
+      "bytes": 2835,
+      "sha256": "b4ff59e4a387f7d5814930068042c5117432d73554e7b9de3984bf0610955a66"
+    },
+    "scripts/capture_v2_environment.py": {
+      "bytes": 2358,
+      "sha256": "0c663824fc3ad47c3d86facdd1ebc0185705655e247ac99052cedff5ce0fdf5b"
+    },
+    "agent_compression_eval/__init__.py": {
+      "bytes": 97,
+      "sha256": "575fb461767c099de876cb232a3808504678d13874aabf9e429704df5edb75d0"
+    },
+    "agent_compression_eval/__main__.py": {
+      "bytes": 140,
+      "sha256": "2b4324e791f38275cb04062e7e7375d91dc338d8d3a78b82db5aecda9c6b2997"
+    },
+    "agent_compression_eval/analysis.py": {
+      "bytes": 29676,
+      "sha256": "c330d701ce010257bf93419e17dbe3c3beee299633e9647adf604b36eb84dbc8"
+    },
+    "agent_compression_eval/analyze.py": {
+      "bytes": 1758,
+      "sha256": "4e81008baf7757f3bc6d903bdf1796e61fa0261dc5c1ca4937a07e9b1a0b984d"
+    },
+    "agent_compression_eval/cli.py": {
+      "bytes": 1371,
+      "sha256": "689f5196119c22aa7b853b77fa7517d8e36c2122141f5e5c12cf76ac43496a41"
+    },
+    "agent_compression_eval/config.py": {
+      "bytes": 5423,
+      "sha256": "a474c9f0dcc3f3ee7276df17336c6891ea188ce93857ef8e554bcbcea92757be"
+    },
+    "agent_compression_eval/environment.py": {
+      "bytes": 5638,
+      "sha256": "a147a3de5cdbb33db12ce7eac28fbe3ef188422b19f4558dd851a53cc1d14e60"
+    },
+    "agent_compression_eval/evaluate.py": {
+      "bytes": 16163,
+      "sha256": "58befea987a0b9fa19c6d7b5665724610442f67daecb4eca881c752773ad8bdb"
+    },
+    "agent_compression_eval/file_io.py": {
+      "bytes": 1237,
+      "sha256": "7e3b6ae4f7be78a631accb47555be1aee96908cec4bd5a8b837b29b9b4770488"
+    },
+    "agent_compression_eval/grading.py": {
+      "bytes": 8962,
+      "sha256": "61a0182934d46ce189072ad55fba8439b3de3ccc31bcd8c33afee4b12a4d9a10"
+    },
+    "agent_compression_eval/memory_bench.py": {
+      "bytes": 5447,
+      "sha256": "ed8419d124bb205ce9276ab8174d0aea9182d8332065829fde1170a0e345801c"
+    },
+    "agent_compression_eval/metrics.py": {
+      "bytes": 7052,
+      "sha256": "456b9b3bac5a152fc5365f6d8ce8f0120c0988e2b6e98120660d30694a0c5d7a"
+    },
+    "agent_compression_eval/normalization.py": {
+      "bytes": 2092,
+      "sha256": "36db923734ab8c13e089e758b1f967474e68cf139ddcdec752e5bba609c5a7a7"
+    },
+    "agent_compression_eval/paths.py": {
+      "bytes": 394,
+      "sha256": "1575c1bd7eca90149ca3e5f4881a1ec6896ccda06e7181a4b81a729da9b444b7"
+    },
+    "agent_compression_eval/reporting.py": {
+      "bytes": 7011,
+      "sha256": "e4f90410a07cdc86a1196dbfddad10f78a43d151baf4cb0dd8af03bd8d3d550a"
+    },
+    "agent_compression_eval/schema.py": {
+      "bytes": 1836,
+      "sha256": "134c8508219a15ed958fced3325711243662b0687631e0bf04fac3f7223cfc43"
+    },
+    "agent_compression_eval/server.py": {
+      "bytes": 8094,
+      "sha256": "5a9ee6df2f48fa37ed7dc19aeaa4a573141a7cc59d669ba49b66f1a56fc13a73"
+    },
+    "agent_compression_eval/stats.py": {
+      "bytes": 4830,
+      "sha256": "5dac41498ef804482b6129708ee34a47992026fef25d53f69389ceb8496e6ed2"
+    },
+    "agent_compression_eval/tables.py": {
+      "bytes": 10112,
+      "sha256": "ca78fbdeccad8db081f5f370d74e219955c35f6629361a66179271e658c0a111"
+    }
+  }
+}

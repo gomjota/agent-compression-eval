@@ -44,27 +44,32 @@ def _settings_for_memory_bench() -> EvaluationSettings:
 
 
 def run_memory_bench(
-    configs_path: Path = DEFAULT_CONFIGS, out_path: Path | None = None
+    configs_path: Path = DEFAULT_CONFIGS,
+    out_path: Path | None = None,
+    *,
+    models_dir: str | None = None,
+    llama_server: str | None = None,
+    out_root: Path | None = None,
 ) -> dict[str, Any]:
     """Start each config at each context size and collect allocation memory."""
     config_file = load_config_file(configs_path)
-    models_dir = Path(os.path.expanduser(config_file.models_dir))
+    resolved_models_dir = Path(os.path.expanduser(models_dir or config_file.models_dir))
+    server_bin = llama_server or os.environ.get("LLAMA_SERVER", "llama-server")
+    log_root = out_root or (PROJECT_ROOT / "runs" / "memory-scaling")
     base_settings = _settings_for_memory_bench()
     results: list[dict[str, Any]] = []
 
     for config in config_file.configs:
-        model_path = models_dir / config.model
+        model_path = resolved_models_dir / config.model
         if not model_path.exists():
             raise FileNotFoundError(f"Missing model: {model_path}")
         for ctx_size in CTX_SIZES:
-            log_rel = (
-                Path("runs") / "memory-scaling" / config.name / f"ctx-{ctx_size}.log"
-            )
-            log_path = PROJECT_ROOT / log_rel
+            log_path = log_root / config.name / f"ctx-{ctx_size}.log"
+            log_rel = log_path
             settings = replace(
                 base_settings,
-                models_dir=str(models_dir),
-                llama_server=os.environ.get("LLAMA_SERVER", "llama-server"),
+                models_dir=str(resolved_models_dir),
+                llama_server=server_bin,
                 ctx_size=ctx_size,
                 ngl=config_file.defaults.get("ngl", 99),
             )
@@ -131,9 +136,19 @@ def main(argv: list[str] | None = None) -> int:
         description="Measure llama.cpp startup memory across context sizes.",
     )
     parser.add_argument("--configs", type=Path, default=DEFAULT_CONFIGS)
+    parser.add_argument("--models-dir", default=None)
+    parser.add_argument("--llama-server", default=None)
+    parser.add_argument("--out-root", type=Path, default=None)
+    parser.add_argument("--results-file", type=Path, default=None)
     args = parser.parse_args(argv)
     try:
-        output = run_memory_bench(args.configs)
+        output = run_memory_bench(
+            args.configs,
+            args.results_file,
+            models_dir=args.models_dir,
+            llama_server=args.llama_server,
+            out_root=args.out_root,
+        )
     except FileNotFoundError as exc:
         print(exc)
         return 1

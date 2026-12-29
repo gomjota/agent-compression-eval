@@ -2,24 +2,34 @@
 
 from __future__ import annotations
 
-from .analysis import BASELINE, CONFIG_NAMES
-
 
 def pct(value) -> str:
     return f"{100 * value:.1f}%" if value is not None else "n/a"
 
 
-def build_tables(stage_a: dict, stage_b: dict, stage_c: dict, memory: dict) -> str:
+def build_tables(
+    stage_a: dict,
+    stage_b: dict,
+    stage_c: dict,
+    memory: dict,
+    *,
+    config_names: list[str],
+    baseline: str,
+) -> str:
     lines = []
     lines.append("# Generated tables: Inkling 2 Mini compression study")
     lines.append("")
-    lines.append("## Stage A: exploratory greedy run (49 cases, 6 configurations)")
+    n_cases_a = next(iter(stage_a["configs"].values()))["n_cases"]
+    n_configs_a = len(stage_a["configs"])
+    lines.append(
+        f"## Stage A: greedy run ({n_cases_a} cases, {n_configs_a} configurations)"
+    )
     lines.append("")
     lines.append(
         "| Config | Strict | Strict 95% CI | Safe | Safe 95% CI | Tool | Args | No-tool | Invalid | Same action as baseline |"
     )
     lines.append("|---|---|---|---|---|---|---|---|---|---|")
-    for name in CONFIG_NAMES:
+    for name in config_names:
         item = stage_a["configs"].get(name)
         if item is None:
             continue
@@ -57,10 +67,10 @@ def build_tables(stage_a: dict, stage_b: dict, stage_c: dict, memory: dict) -> s
     lines.append("")
     lines.append("### Stage A by category (strict / safe pass counts)")
     lines.append("")
-    categories = ["clear_tool", "distractor", "no_tool", "missing_info", "long_context"]
+    categories = list(next(iter(stage_a["by_category"].values())).keys())
     lines.append("| Config | " + " | ".join(categories) + " |")
     lines.append("|---" * (len(categories) + 1) + "|")
-    for name in CONFIG_NAMES:
+    for name in config_names:
         if name not in stage_a["by_category"]:
             continue
         cells = []
@@ -71,22 +81,28 @@ def build_tables(stage_a: dict, stage_b: dict, stage_c: dict, memory: dict) -> s
             )
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
     lines.append("")
+    seeds = stage_b.get("seeds", [])
+    n_seeds = len(seeds)
+    n_cases_b = stage_b["cases"]
     lines.append(
-        "## Stage B: stochastic sampling (35 short cases, 3 seeds, temperature 1.0)"
+        f"## Stage B: stochastic sampling ({n_cases_b} non-long cases, {n_seeds} seeds, temperature 1.0)"
     )
     lines.append("")
+    distinct_headers = "/".join(str(i) for i in range(1, n_seeds + 1))
     lines.append(
-        "| Config | Strict mean | 95% CI | Safe mean | 95% CI | Majority strict | Majority safe | All-3-same | Pairwise match | Distinct actions (1/2/3) | Novel action rate | Mean JS vs baseline | Invalid samples |"
+        f"| Config | Strict mean | 95% CI | Safe mean | 95% CI | Majority strict | Majority safe | All-{n_seeds}-same | Pairwise match | Distinct actions ({distinct_headers}) | Novel action rate | Mean JS vs baseline | Invalid samples |"
     )
     lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-    for name in ["ref-f16kv", "q4-f16kv", "ref-q8kv", "q4-q8kv"]:
+    for name in stage_b["configs"]:
         item = stage_b["configs"][name]
         strict = item["strict"]
         safe = item["safe"]
         cons = item["self_consistency"]
         div = item["divergence_vs_baseline"]
         hist = cons["distinct_action_histogram"]
-        hist_text = "/".join(str(hist.get(str(i), hist.get(i, 0))) for i in (1, 2, 3))
+        hist_text = "/".join(
+            str(hist.get(str(i), hist.get(i, 0))) for i in range(1, n_seeds + 1)
+        )
         lines.append(
             "| {name} | {sm} | [{sclo:.3f}, {schi:.3f}] | {fm} | [{fclo:.3f}, {fchi:.3f}] | {ms}/{n} | {mf}/{n} | {same}/{n} | {pm:.3f} | {hist} | {nov} | {js:.3f} | {inv} |".format(
                 name=name,
@@ -110,8 +126,9 @@ def build_tables(stage_a: dict, stage_b: dict, stage_c: dict, memory: dict) -> s
     lines.append("")
     baseline_var = stage_b["baseline_variability"]
     lines.append(
-        "Baseline variability: all-3-same actions {}/{}, mean pairwise match {:.3f}, "
+        "Baseline variability: all-{}-same actions {}/{}, mean pairwise match {:.3f}, "
         "distinct action histogram {}, leave-one-out novel action rate {}, strict mixed cases {}, safe mixed cases {}.".format(
+            n_seeds,
             baseline_var["all_three_actions_identical_cases"],
             stage_b["cases"],
             baseline_var["mean_pairwise_action_match"],
@@ -128,7 +145,9 @@ def build_tables(stage_a: dict, stage_b: dict, stage_c: dict, memory: dict) -> s
         "| Config | Strict diff | 95% CI | Perm p | Holm p | Improved / worsened (majority McNemar) | Safe diff | 95% CI | Perm p | Holm p | Improved / worsened (majority McNemar) |"
     )
     lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
-    for name in ["q4-f16kv", "ref-q8kv", "q4-q8kv"]:
+    for name in stage_b["configs"]:
+        if name == baseline:
+            continue
         item = stage_b["configs"][name]
         strict = item["strict"]
         safe = item["safe"]
@@ -167,10 +186,14 @@ def build_tables(stage_a: dict, stage_b: dict, stage_c: dict, memory: dict) -> s
     lines.append("")
     lines.append("## Stage D: memory scaling (MiB, llama.cpp allocation breakdown)")
     lines.append("")
+    if "error" in memory:
+        lines.append(f"Memory scaling not available: {memory['error']}")
+        lines.append("")
+        return "\n".join(lines)
     ctx_sizes = memory.get("ctx_sizes") or []
     lines.append("| Config | " + " | ".join(f"ctx {ctx}" for ctx in ctx_sizes) + " |")
     lines.append("|---" * (len(ctx_sizes) + 1) + "|")
-    for name in CONFIG_NAMES:
+    for name in config_names:
         if name not in memory["configs"]:
             continue
         cells = []
@@ -188,15 +211,19 @@ def build_tables(stage_a: dict, stage_b: dict, stage_c: dict, memory: dict) -> s
     lines.append("")
     lines.append("| Config | " + " | ".join(f"ctx {ctx}" for ctx in ctx_sizes) + " |")
     lines.append("|---" * (len(ctx_sizes) + 1) + "|")
-    for name in CONFIG_NAMES:
+    for name in config_names:
         if name not in memory["savings_vs_baseline"]:
             continue
         cells = []
         for ctx in ctx_sizes:
             item = memory["savings_vs_baseline"][name].get(str(ctx))
             if item:
+                baseline_total = (
+                    memory["configs"][baseline][str(ctx)]["model_mib"]
+                    + memory["configs"][baseline][str(ctx)]["total_state_mib"]
+                )
                 cells.append(
-                    f"{item['total_saved_mib']:.1f} ({pct(item['total_saved_mib'] / (memory['configs'][BASELINE][str(ctx)]['model_mib'] + memory['configs'][BASELINE][str(ctx)]['total_state_mib']))})"
+                    f"{item['total_saved_mib']:.1f} ({pct(item['total_saved_mib'] / baseline_total)})"
                 )
             else:
                 cells.append("n/a")

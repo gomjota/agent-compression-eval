@@ -1,0 +1,16 @@
+{
+  "name": "v2",
+  "cases": "cases_v2.json",
+  "configs": "configs_v2.json",
+  "rubric": "rubric_v2.json",
+  "runs_dir": "runs",
+  "results_dir": "results_v2",
+  "seeds": [101, 202, 303, 404, 505],
+  "stage_a_run": "v2-greedy",
+  "stage_b_run_prefix": "v2-sampling-",
+  "stage_b_primary_configs": ["ref-f16kv", "q4-f16kv", "ref-q8kv", "q4-q8kv"],
+  "stochastic_exclude_categories": ["long_context"],
+  "stage_c_config": "ref-f16kv",
+  "stage_c_repeat_run": "v2-greedy-repeat",
+  "memory_path": "results_v2/memory-scaling.json"
+}

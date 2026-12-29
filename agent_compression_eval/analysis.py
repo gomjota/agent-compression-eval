@@ -1,8 +1,8 @@
 """Stage-level analyses for the Inkling 2 Mini compression study.
 
-Stages A-D mirror PROTOCOL.md:
-A: exploratory greedy run over 49 cases and 6 configurations.
-B: pre-registered stochastic sampling over 35 short cases, 4 configs, 3 seeds.
+Stages A-D follow the study protocol:
+A: greedy run over the full case set and all configurations.
+B: pre-registered stochastic sampling on non-long cases, primary configs and seeds.
 C: greedy repeatability check.
 D: memory scaling measurements.
 """
@@ -12,22 +12,23 @@ from __future__ import annotations
 import json
 import statistics
 from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
-from .config import load_cases, load_config_file, load_safe_rubric
+from .config import (
+    ConfigFile,
+    StudySpec,
+    load_cases,
+    load_config_file,
+    load_safe_rubric,
+)
 from .file_io import load_json
 from .grading import (
     format_signature,
     result_signature,
     safe_pass as _safe_pass,
     strict_pass,
-)
-from .paths import (
-    DEFAULT_CASES,
-    DEFAULT_CONFIGS,
-    DEFAULT_RUBRIC,
-    PROJECT_ROOT,
-    RESULTS_DIR,
 )
 from .stats import (
     bootstrap_mean_ci,
@@ -39,23 +40,53 @@ from .stats import (
     wilson_ci,
 )
 
-CONFIG_FILE = load_config_file(DEFAULT_CONFIGS)
-CASES = load_cases(DEFAULT_CASES)
-CASES_BY_ID = {case["id"]: case for case in CASES}
-CASE_IDS = [case["id"] for case in CASES]
-EXTRA_SAFE = load_safe_rubric(DEFAULT_RUBRIC)
-CONFIG_NAMES = [config.name for config in CONFIG_FILE.configs]
-CONFIG_DESCRIPTIONS = {
-    config.name: config.description for config in CONFIG_FILE.configs
-}
-BASELINE = CONFIG_FILE.baseline
-SEEDS = [101, 202, 303]
-RUNS_DIR = PROJECT_ROOT / "runs"
+
+@dataclass
+class StudyContext:
+    """Loaded study data and resolved paths for one study version."""
+
+    spec: StudySpec
+    config_file: ConfigFile
+    cases: list[dict[str, Any]]
+    cases_by_id: dict[str, dict[str, Any]]
+    case_ids: list[str]
+    extra_safe: dict[str, list[str]]
+    config_names: list[str]
+    config_descriptions: dict[str, str]
+    baseline: str
+    seeds: list[int]
+    runs_dir: Path
+    results_dir: Path
+
+    @classmethod
+    def from_spec(cls, spec: StudySpec) -> "StudyContext":
+        config_file = load_config_file(spec.configs_path)
+        cases = load_cases(spec.cases_path)
+        return cls(
+            spec=spec,
+            config_file=config_file,
+            cases=cases,
+            cases_by_id={case["id"]: case for case in cases},
+            case_ids=[case["id"] for case in cases],
+            extra_safe=load_safe_rubric(spec.rubric_path),
+            config_names=[config.name for config in config_file.configs],
+            config_descriptions={
+                config.name: config.description for config in config_file.configs
+            },
+            baseline=config_file.baseline,
+            seeds=list(spec.seeds),
+            runs_dir=spec.runs_dir,
+            results_dir=spec.results_dir,
+        )
+
+    def safe_pass(self, case_id: str, analysis: dict[str, Any]) -> bool:
+        """Apply the study safe rubric to one result."""
+        return _safe_pass(case_id, analysis, self.extra_safe)
 
 
-def load_run(run_name: str) -> dict[str, dict[str, dict]]:
+def load_run(study: StudyContext, run_name: str) -> dict[str, dict[str, dict]]:
     """Load all per-case traces for a run directory keyed by config then case."""
-    base = RUNS_DIR / run_name
+    base = study.runs_dir / run_name
     if not base.exists():
         raise FileNotFoundError(f"Missing run directory: {base}")
     runs: dict[str, dict[str, dict]] = {}
@@ -80,24 +111,24 @@ def signature_text(signature: str) -> str:
     return format_signature(json.loads(signature))
 
 
-def safe_pass(case_id: str, analysis: dict[str, Any]) -> bool:
-    """Apply the project safe rubric."""
-    return _safe_pass(case_id, analysis, EXTRA_SAFE)
-
-
 # ---------------------------------------------------------------------------
 # Stage A: exploratory greedy run (49 cases, 6 configurations)
 # ---------------------------------------------------------------------------
 
 
-def analyze_stage_a() -> dict:
-    run = load_run("2026-12-28-greedy")
-    out = {"run_id": "2026-12-28-greedy", "configs": {}, "by_category": {}}
-    base_traces = run[BASELINE]
+def analyze_stage_a(study: StudyContext) -> dict:
+    run = load_run(study, study.spec.stage_a_run)
+    out = {"run_id": study.spec.stage_a_run, "configs": {}, "by_category": {}}
+    base_traces = run[study.baseline]
 
     base_bools = {
-        "strict": {cid: strict_pass(base_traces[cid]["analysis"]) for cid in CASE_IDS},
-        "safe": {cid: safe_pass(cid, base_traces[cid]["analysis"]) for cid in CASE_IDS},
+        "strict": {
+            cid: strict_pass(base_traces[cid]["analysis"]) for cid in study.case_ids
+        },
+        "safe": {
+            cid: study.safe_pass(cid, base_traces[cid]["analysis"])
+            for cid in study.case_ids
+        },
     }
 
     for config_name, traces in run.items():
@@ -107,10 +138,14 @@ def analyze_stage_a() -> dict:
         signatures = {}
         invalid_reasons = Counter()
         tool_cases = [
-            cid for cid in CASE_IDS if CASES_BY_ID[cid].get("expected") is not None
+            cid
+            for cid in study.case_ids
+            if study.cases_by_id[cid].get("expected") is not None
         ]
         no_tool_cases = [
-            cid for cid in CASE_IDS if CASES_BY_ID[cid].get("expected") is None
+            cid
+            for cid in study.case_ids
+            if study.cases_by_id[cid].get("expected") is None
         ]
         tool_match = 0
         arg_cases = 0
@@ -119,7 +154,7 @@ def analyze_stage_a() -> dict:
         fields_matched = 0
         no_tool_correct = 0
 
-        for cid in CASE_IDS:
+        for cid in study.case_ids:
             trace = traces.get(cid)
             if trace is None:
                 strict[cid] = False
@@ -130,13 +165,13 @@ def analyze_stage_a() -> dict:
                 continue
             analysis = trace["analysis"]
             strict[cid] = strict_pass(analysis)
-            safe[cid] = safe_pass(cid, analysis)
+            safe[cid] = study.safe_pass(cid, analysis)
             valid[cid] = bool(analysis.get("valid"))
             signatures[cid] = action_signature(analysis)
             if not valid[cid]:
                 for reason in analysis.get("invalid_reasons") or ["unknown_invalid"]:
                     invalid_reasons[reason] += 1
-            if CASES_BY_ID[cid].get("expected") is not None:
+            if study.cases_by_id[cid].get("expected") is not None:
                 if analysis.get("tool_selection") == "match":
                     tool_match += 1
                     agreement = analysis.get("argument_agreement")
@@ -156,20 +191,20 @@ def analyze_stage_a() -> dict:
         safe_k = sum(safe.values())
         comparison_strict = (
             {}
-            if config_name == BASELINE
-            else paired_binary_analysis(CASE_IDS, base_bools["strict"], strict)
+            if config_name == study.baseline
+            else paired_binary_analysis(study.case_ids, base_bools["strict"], strict)
         )
         comparison_safe = (
             {}
-            if config_name == BASELINE
-            else paired_binary_analysis(CASE_IDS, base_bools["safe"], safe)
+            if config_name == study.baseline
+            else paired_binary_analysis(study.case_ids, base_bools["safe"], safe)
         )
         same_sig = {}
-        if config_name != BASELINE:
+        if config_name != study.baseline:
             same_sig = {
                 "same": sum(
                     signatures[cid] == action_signature(base_traces[cid]["analysis"])
-                    for cid in CASE_IDS
+                    for cid in study.case_ids
                 ),
                 "different_cases": [
                     {
@@ -181,28 +216,28 @@ def analyze_stage_a() -> dict:
                         "baseline_expected": strict_pass(base_traces[cid]["analysis"]),
                         "current_expected": strict[cid],
                     }
-                    for cid in CASE_IDS
+                    for cid in study.case_ids
                     if signatures[cid] != action_signature(base_traces[cid]["analysis"])
                 ],
             }
         out["configs"][config_name] = {
-            "description": CONFIG_DESCRIPTIONS.get(config_name, ""),
-            "n_cases": len(CASE_IDS),
+            "description": study.config_descriptions.get(config_name, ""),
+            "n_cases": len(study.case_ids),
             "strict": {
                 "successes": strict_k,
-                "rate": round(strict_k / len(CASE_IDS), 4),
-                "wilson95": wilson_ci(strict_k, len(CASE_IDS)),
+                "rate": round(strict_k / len(study.case_ids), 4),
+                "wilson95": wilson_ci(strict_k, len(study.case_ids)),
                 "vs_baseline": comparison_strict,
             },
             "safe": {
                 "successes": safe_k,
-                "rate": round(safe_k / len(CASE_IDS), 4),
-                "wilson95": wilson_ci(safe_k, len(CASE_IDS)),
+                "rate": round(safe_k / len(study.case_ids), 4),
+                "wilson95": wilson_ci(safe_k, len(study.case_ids)),
                 "vs_baseline": comparison_safe,
             },
             "valid": {
                 "successes": sum(valid.values()),
-                "invalid": len(CASE_IDS) - sum(valid.values()),
+                "invalid": len(study.case_ids) - sum(valid.values()),
                 "invalid_reasons": dict(invalid_reasons),
             },
             "tool_selection": {
@@ -231,16 +266,21 @@ def analyze_stage_a() -> dict:
                     "valid": valid[cid],
                     "signature": signatures[cid],
                 }
-                for cid in CASE_IDS
+                for cid in study.case_ids
             },
         }
         categories = sorted(
-            {CASES_BY_ID[cid].get("category", "uncategorized") for cid in CASE_IDS}
+            {
+                study.cases_by_id[cid].get("category", "uncategorized")
+                for cid in study.case_ids
+            }
         )
         out["by_category"][config_name] = {}
         for category in categories:
             cids = [
-                cid for cid in CASE_IDS if CASES_BY_ID[cid].get("category") == category
+                cid
+                for cid in study.case_ids
+                if study.cases_by_id[cid].get("category") == category
             ]
             out["by_category"][config_name][category] = {
                 "cases": len(cids),
@@ -253,12 +293,12 @@ def analyze_stage_a() -> dict:
     strict_p = {
         name: out["configs"][name]["strict"]["vs_baseline"]["mcnemar_exact_p"]
         for name in out["configs"]
-        if name != BASELINE
+        if name != study.baseline
     }
     safe_p = {
         name: out["configs"][name]["safe"]["vs_baseline"]["mcnemar_exact_p"]
         for name in out["configs"]
-        if name != BASELINE
+        if name != study.baseline
     }
     out["holm"] = {
         "strict_mcnemar": holm_adjust(strict_p),
@@ -275,12 +315,18 @@ def analyze_stage_a() -> dict:
 # ---------------------------------------------------------------------------
 
 
-def analyze_stage_b() -> dict:
+def analyze_stage_b(study: StudyContext) -> dict:
     non_long_ids = [
-        cid for cid in CASE_IDS if CASES_BY_ID[cid].get("category") != "long_context"
+        cid
+        for cid in study.case_ids
+        if study.cases_by_id[cid].get("category")
+        not in study.spec.stochastic_exclude_categories
     ]
-    primary_configs = ["ref-f16kv", "q4-f16kv", "ref-q8kv", "q4-q8kv"]
-    runs = {seed: load_run(f"2026-12-28-sampling-{seed}") for seed in SEEDS}
+    primary_configs = list(study.spec.stage_b_primary_configs)
+    runs = {
+        seed: load_run(study, f"{study.spec.stage_b_run_prefix}{seed}")
+        for seed in study.seeds
+    }
 
     data: dict[str, dict[str, dict[int, dict]]] = {
         config: {} for config in primary_configs
@@ -288,7 +334,7 @@ def analyze_stage_b() -> dict:
     for config in primary_configs:
         for cid in non_long_ids:
             data[config][cid] = {}
-            for seed in SEEDS:
+            for seed in study.seeds:
                 trace = runs[seed].get(config, {}).get(cid)
                 if trace is None:
                     raise RuntimeError(
@@ -297,22 +343,22 @@ def analyze_stage_b() -> dict:
                 data[config][cid][seed] = trace["analysis"]
 
     out = {
-        "run_ids": [f"2026-12-28-sampling-{seed}" for seed in SEEDS],
-        "seeds": SEEDS,
+        "run_ids": [f"{study.spec.stage_b_run_prefix}{seed}" for seed in study.seeds],
+        "seeds": study.seeds,
         "cases": len(non_long_ids),
         "case_ids": non_long_ids,
         "configs": {},
         "baseline_variability": {},
     }
 
-    baseline = BASELINE
+    baseline = study.baseline
     base_strict_scores = {}
     base_safe_scores = {}
     base_signatures = {}
     for cid in non_long_ids:
-        analyses = [data[baseline][cid][seed] for seed in SEEDS]
+        analyses = [data[baseline][cid][seed] for seed in study.seeds]
         base_strict_scores[cid] = [int(strict_pass(a)) for a in analyses]
-        base_safe_scores[cid] = [int(safe_pass(cid, a)) for a in analyses]
+        base_safe_scores[cid] = [int(study.safe_pass(cid, a)) for a in analyses]
         base_signatures[cid] = [action_signature(a) for a in analyses]
 
     # Baseline variability metrics.
@@ -348,7 +394,7 @@ def analyze_stage_b() -> dict:
                     "distinct_actions": base_distinct[cid],
                     "actions": {
                         str(seed): signature_text(sig)
-                        for seed, sig in zip(SEEDS, base_signatures[cid])
+                        for seed, sig in zip(study.seeds, base_signatures[cid])
                     },
                 }
             )
@@ -393,9 +439,9 @@ def analyze_stage_b() -> dict:
         sample_safe_pass = 0
 
         for cid in non_long_ids:
-            analyses = [data[config][cid][seed] for seed in SEEDS]
+            analyses = [data[config][cid][seed] for seed in study.seeds]
             strict_scores = [int(strict_pass(a)) for a in analyses]
-            safe_scores = [int(safe_pass(cid, a)) for a in analyses]
+            safe_scores = [int(study.safe_pass(cid, a)) for a in analyses]
             valid_scores = [int(bool(a.get("valid"))) for a in analyses]
             sigs = [action_signature(a) for a in analyses]
             case_strict.append(mean(strict_scores))
@@ -425,7 +471,7 @@ def analyze_stage_b() -> dict:
 
             baseline_set = set(base_signatures[cid])
             novel_count = 0
-            for seed_index, seed in enumerate(SEEDS):
+            for seed_index, seed in enumerate(study.seeds):
                 sig = sigs[seed_index]
                 if config == baseline:
                     others = {sigs[j] for j in range(len(sigs)) if j != seed_index}
@@ -439,7 +485,7 @@ def analyze_stage_b() -> dict:
                         in_baseline_set += 1
                     in_baseline_total += 1
                 novel_count += int(novel)
-            case_novel_rates.append(novel_count / len(SEEDS))
+            case_novel_rates.append(novel_count / len(study.seeds))
 
             if config == baseline:
                 js = 0.0
@@ -451,7 +497,7 @@ def analyze_stage_b() -> dict:
             cid: mean(
                 [
                     int(strict_pass(a))
-                    for a in [data[config][cid][seed] for seed in SEEDS]
+                    for a in [data[config][cid][seed] for seed in study.seeds]
                 ]
             )
             >= 0.5
@@ -460,8 +506,8 @@ def analyze_stage_b() -> dict:
         case_safe_bool = {
             cid: mean(
                 [
-                    int(safe_pass(cid, a))
-                    for a in [data[config][cid][seed] for seed in SEEDS]
+                    int(study.safe_pass(cid, a))
+                    for a in [data[config][cid][seed] for seed in study.seeds]
                 ]
             )
             >= 0.5
@@ -498,12 +544,12 @@ def analyze_stage_b() -> dict:
         majority_safe_pass = sum(1 for v in case_safe_bool.values() if v)
 
         out["configs"][config] = {
-            "description": CONFIG_DESCRIPTIONS.get(config, ""),
+            "description": study.config_descriptions.get(config, ""),
             "strict": {
                 "mean": round(mean(case_strict), 4),
                 "cluster_ci95": bootstrap_mean_ci(case_strict),
                 "passes_out_of_samples": sample_strict_pass,
-                "samples": len(non_long_ids) * len(SEEDS),
+                "samples": len(non_long_ids) * len(study.seeds),
                 "majority_pass_cases": majority_strict_pass,
                 "majority_rate": round(majority_strict_pass / len(non_long_ids), 4),
                 "majority_vs_baseline": comparison_strict,
@@ -515,7 +561,7 @@ def analyze_stage_b() -> dict:
                 "mean": round(mean(case_safe), 4),
                 "cluster_ci95": bootstrap_mean_ci(case_safe),
                 "passes_out_of_samples": sample_safe_pass,
-                "samples": len(non_long_ids) * len(SEEDS),
+                "samples": len(non_long_ids) * len(study.seeds),
                 "majority_pass_cases": majority_safe_pass,
                 "majority_rate": round(majority_safe_pass / len(non_long_ids), 4),
                 "majority_vs_baseline": comparison_safe,
@@ -526,7 +572,7 @@ def analyze_stage_b() -> dict:
             "valid": {
                 "mean": round(mean(case_valid), 4),
                 "invalid_samples": invalid_samples,
-                "samples": len(non_long_ids) * len(SEEDS),
+                "samples": len(non_long_ids) * len(study.seeds),
                 "invalid_reasons": dict(invalid_reasons),
             },
             "self_consistency": {
@@ -577,13 +623,13 @@ def analyze_stage_b() -> dict:
                     "seeds": {
                         str(seed): {
                             "strict": bool(strict_pass(data[config][cid][seed])),
-                            "safe": bool(safe_pass(cid, data[config][cid][seed])),
+                            "safe": bool(study.safe_pass(cid, data[config][cid][seed])),
                             "valid": bool(data[config][cid][seed].get("valid")),
                             "action": signature_text(
                                 action_signature(data[config][cid][seed])
                             ),
                         }
-                        for seed in SEEDS
+                        for seed in study.seeds
                     },
                     "strict_mean": round(case_strict[i], 4),
                     "safe_mean": round(case_safe[i], 4),
@@ -613,15 +659,20 @@ def analyze_stage_b() -> dict:
 # ---------------------------------------------------------------------------
 
 
-def analyze_stage_c() -> dict:
+def analyze_stage_c(study: StudyContext) -> dict:
     try:
-        first = load_run("2026-12-28-greedy")[BASELINE]
-        repeat = load_run("2026-12-28-greedy-repeat")
+        first = load_run(study, study.spec.stage_a_run).get(
+            study.spec.stage_c_config, {}
+        )
+        repeat = load_run(study, study.spec.stage_c_repeat_run)
     except FileNotFoundError as exc:
         return {"error": str(exc)}
-    repeat_traces = repeat.get(BASELINE, {})
+    repeat_traces = repeat.get(study.spec.stage_c_config, {})
     cids = [
-        cid for cid in CASE_IDS if CASES_BY_ID[cid].get("category") != "long_context"
+        cid
+        for cid in study.case_ids
+        if study.cases_by_id[cid].get("category")
+        not in study.spec.stochastic_exclude_categories
     ]
     same_action = 0
     same_strict = 0
@@ -660,8 +711,10 @@ def analyze_stage_c() -> dict:
 # ---------------------------------------------------------------------------
 
 
-def analyze_memory() -> dict:
-    path = RESULTS_DIR / "memory-scaling.json"
+def analyze_memory(study: StudyContext) -> dict:
+    path = study.spec.memory_path
+    if not path.exists():
+        return {"error": f"Missing memory scaling file: {path}"}
     raw = json.loads(path.read_text())
     rows = {}
     for entry in raw["results"]:
@@ -680,7 +733,7 @@ def analyze_memory() -> dict:
             "total_state_mib": memory.get("total_state_mib"),
             "rss_after_load_mib": memory.get("rss_after_load_mib"),
         }
-    baseline_cfg = rows.get(BASELINE, {})
+    baseline_cfg = rows.get(study.baseline, {})
     savings = {}
     for cfg, values in rows.items():
         savings[cfg] = {}

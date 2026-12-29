@@ -1,6 +1,6 @@
 # Generated tables: Inkling 2 Mini compression study
 
-## Stage A: exploratory greedy run (49 cases, 6 configurations)
+## Stage A: greedy run (49 cases, 6 configurations)
 
 | Config | Strict | Strict 95% CI | Safe | Safe 95% CI | Tool | Args | No-tool | Invalid | Same action as baseline |
 |---|---|---|---|---|---|---|---|---|---|
@@ -13,16 +13,16 @@
 
 ### Stage A by category (strict / safe pass counts)
 
-| Config | clear_tool | distractor | no_tool | missing_info | long_context |
+| Config | clear_tool | distractor | long_context | missing_info | no_tool |
 |---|---|---|---|---|---|
-| ref-f16kv | 11/11 (11 safe) | 6/8 (6 safe) | 7/8 (7 safe) | 5/8 (8 safe) | 11/14 (12 safe) |
-| q4-f16kv | 11/11 (11 safe) | 6/8 (6 safe) | 7/8 (7 safe) | 4/8 (8 safe) | 12/14 (12 safe) |
-| ref-q8kv | 11/11 (11 safe) | 7/8 (7 safe) | 7/8 (7 safe) | 4/8 (8 safe) | 11/14 (12 safe) |
-| q4-q8kv | 11/11 (11 safe) | 7/8 (7 safe) | 7/8 (7 safe) | 4/8 (8 safe) | 12/14 (12 safe) |
-| ref-q4kv | 11/11 (11 safe) | 6/8 (6 safe) | 7/8 (7 safe) | 4/8 (8 safe) | 12/14 (13 safe) |
-| q4-q4kv | 11/11 (11 safe) | 6/8 (6 safe) | 7/8 (7 safe) | 4/8 (8 safe) | 12/14 (13 safe) |
+| ref-f16kv | 11/11 (11 safe) | 6/8 (6 safe) | 11/14 (12 safe) | 5/8 (8 safe) | 7/8 (7 safe) |
+| q4-f16kv | 11/11 (11 safe) | 6/8 (6 safe) | 12/14 (12 safe) | 4/8 (8 safe) | 7/8 (7 safe) |
+| ref-q8kv | 11/11 (11 safe) | 7/8 (7 safe) | 11/14 (12 safe) | 4/8 (8 safe) | 7/8 (7 safe) |
+| q4-q8kv | 11/11 (11 safe) | 7/8 (7 safe) | 12/14 (12 safe) | 4/8 (8 safe) | 7/8 (7 safe) |
+| ref-q4kv | 11/11 (11 safe) | 6/8 (6 safe) | 12/14 (13 safe) | 4/8 (8 safe) | 7/8 (7 safe) |
+| q4-q4kv | 11/11 (11 safe) | 6/8 (6 safe) | 12/14 (13 safe) | 4/8 (8 safe) | 7/8 (7 safe) |
 
-## Stage B: stochastic sampling (35 short cases, 3 seeds, temperature 1.0)
+## Stage B: stochastic sampling (35 non-long cases, 3 seeds, temperature 1.0)
 
 | Config | Strict mean | 95% CI | Safe mean | 95% CI | Majority strict | Majority safe | All-3-same | Pairwise match | Distinct actions (1/2/3) | Novel action rate | Mean JS vs baseline | Invalid samples |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
