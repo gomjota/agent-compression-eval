@@ -2,7 +2,7 @@
   "models_dir": "~/.cache/agent-compression-eval/models/inkling-2-mini",
   "baseline": "ref-f16kv",
   "defaults": {
-    "ctx_size": 8192,
+    "ctx_size": 32768,
     "ngl": 99,
     "parallel": 1,
     "max_tokens": 2048,

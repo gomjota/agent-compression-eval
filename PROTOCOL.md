@@ -1,55 +1,64 @@
 # Pre-registered protocol: Inkling 2 Mini compression evaluation
 
-Version 2. Frozen on 2026-12-28T16:10Z before the stochastic sampling, greedy-repeat and memory-scaling runs. The earlier full greedy run (`runs/2026-12-28-greedy`) informed the design and is reported as exploratory.
+Frozen on 2026-12-29 before any inference runs for this study. It defines a larger and harder evaluation than earlier internal pilots: three tool domains, multi-turn histories, policy reasoning, long contexts, five seeds, and GPU execution via Modal.
 
 ## Research questions
 
-- **RQ1.** Does 4-bit weight quantization (`UD-Q4_K_XL` vs the reference `UD-Q8_K_XL`) change the next action selected by the model?
-- **RQ2.** Does KV cache compression (`q8_0` or `q4_0` vs `f16`) change the next action selected by the model?
-- **RQ3.** How large are compression-induced differences compared with the baseline model's own run-to-run variability under sampling?
-- **RQ4.** How much memory do weight and KV cache compression save, and how do the savings scale with context length?
+- **RQ1 (weights).** Does 4-bit weight quantization (`UD-Q4_K_XL` vs reference `UD-Q8_K_XL`) change next actions?
+- **RQ2 (KV cache).** Does KV cache compression (`q8_0`, `q4_0` vs `f16`) change next actions, including under realistic long contexts?
+- **RQ3 (variability).** How do compression-induced action differences compare with the baseline's own sampling variability across five seeds?
+- **RQ4 (memory).** How much memory do weight and KV compression save across context lengths on a data-center GPU?
 
 ## Model, hardware and runtime
 
-- Model: `thinkingmachines/Inkling-2-Mini` converted to GGUF by Unsloth.
-- Weight configurations: reference `Inkling-2-Mini-UD-Q8_K_XL.gguf` and quantized `Inkling-2-Mini-UD-Q4_K_XL.gguf`. The model has no BF16 original release; the reference file is the highest-precision community conversion that fits the hardware. File sizes and SHA-256 hashes are recorded in `results/environment.json`.
-- Hardware: MacBook Pro, Apple M4 Pro (20-core GPU), 48 GiB unified memory, macOS 27.2.1.
-- Runtime: llama.cpp 1.2.0, build 13368 (commit 7b923e60a), Metal backend.
-- Shared settings: text-only, `--jinja`, `--no-reasoning-preserve`, Flash Attention on, `reasoning_effort=low`, `ctx_size=8192`, `--parallel 1`, prefix/prompt caching disabled per request (`cache_prompt=false`), `max_tokens=2048`, speculative decoding disabled.
-- Greedy decoding: `temperature=0`, `top_k=1`, `top_p=1`, `min_p=0`, `seed=42`.
-- Sampling decoding: `temperature=1.0`, `top_p=1.0`, `top_k=0` (disabled), `min_p=0`, `seed` in {101, 202, 303}.
+- **Model:** Inkling 2 Mini (`thinkingmachines/Inkling-2-Mini`), Unsloth GGUF conversions `Inkling-2-Mini-UD-Q8_K_XL.gguf` (reference) and `Inkling-2-Mini-UD-Q4_K_XL.gguf` (quantized). SHA-256 hashes are recorded in `results/environment.json`.
+- **Weight limitation:** no BF16 original release exists; the reference is the highest-precision GGUF conversion that fits memory.
+- **Hardware:** Modal `L40S` GPU (48 GB VRAM) running in the `gomjota` workspace; CUDA 12.8.1 container.
+- **Runtime:** llama.cpp release `b13368` (build 13368, commit 7b923e60a), CUDA x64 binary.
+- **Shared settings:** text-only, `--jinja`, `--no-reasoning-preserve`, Flash Attention on, `reasoning_effort=low`, `ctx_size=32768`, `--parallel 1`, `cache_prompt=false`, `max_tokens=2048`, speculative decoding disabled.
+- **Greedy decoding:** `temperature=0`, `top_k=1`, `top_p=1`, `min_p=0`, `seed=42`.
+- **Sampling decoding:** `temperature=1.0`, `top_p=1.0`, `top_k=0`, `min_p=0`, seeds `101, 202, 303, 404, 505`.
 
-## Dataset and grading
+## Dataset
 
-- `cases.json`: 49 calendar/tool-use cases in five categories: 11 clear tool requests, 8 distractors, 8 no-tool requests, 8 missing-information requests and 14 long-context cases (6 with a shared system prompt listing 110 calendar events, 8 with ~1,100 words of calendar notes).
-- The dataset is frozen for the confirmatory stage. Strict grading uses the `expected` field. Metadata fields such as `category` do not affect prompts.
-- Safe grading (`rubric.json`) adds read-only lookup (`search_events`) as an acceptable action for five incomplete-request cases where resolving missing information by lookup is defensible. All other strict expectations are unchanged. Both strict and safe outcomes are reported.
-- Tool-call normalization: Unicode NFC, trim, collapse internal whitespace, case-insensitive strings; `time` values canonicalized to 24-hour `HH:MM`; dates compared as trimmed `YYYY-MM-DD`; numeric/boolean/null exact; arrays ordered; objects recursive.
-- Invalid outputs are counted separately: request errors, malformed responses, invalid JSON arguments, unknown tools, schema mismatches, truncation (`finish_reason=length`) and unparsed tool-call markup.
-- Answer text on no-tool cases is not graded beyond the decision not to call a tool.
+`cases.json` (SHA-256 `77a85b61473597cef473d7b67867d3b32073d0f60a0aee6d2ca7b542f1ac55d8`) is deterministic and generated by `scripts/build_dataset.py` (SHA-256 `af7077d5e69b6edfa00ca1e34866d7810e79c2bf917a498f2a48182395a4a03f`). It contains **308 cases** across **three tool suites** (calendar: 10 tools; customer support/orders: 10 tools; issues/tasks: 10 tools) and seven categories:
+
+| Category | Cases | Description |
+|---|---:|---|
+| `clear_tool` | 36 | Explicit requests across all three suites |
+| `distractor` | 52 | Negative instructions, competing tools, noise, cross-domain distractors |
+| `no_tool` | 36 | Reasoning, arithmetic, definitions, chit-chat; no tool needed |
+| `missing_info` | 44 | Incomplete requests missing required arguments or identifiers |
+| `multi_turn` | 52 | Histories with prior assistant tool calls and tool results; follow-ups, corrections, error recovery |
+| `policy_reasoning` | 44 | Explicit policy rules in system prompt; policy application or refusal |
+| `long_context` | 44 | Long listings/policy documents with 2k–24k prompt tokens; needle retrieval, action or no-tool lookup |
+
+`rubric.json` (SHA-256 `bdc2a03a832346970a4155c1a2da87760ed60021e946abc4634409a3dc667576`) defines the pre-specified safe rubric: for all `missing_info` cases, a valid call to a read-only search/list/lookup tool is accepted in addition to the strict no-tool expectation. Strict grading uses the `expected` field of each case. All 308 expected actions were schema-validated before freezing.
+
+Grading rules: strict expected action matching after argument normalization (NFC, whitespace, case, 24-hour time, numeric equality); invalid outputs (request errors, malformed responses, invalid JSON, unknown tools, schema mismatches, truncation, unparsed tool markup) are counted separately and never pass. Free-text answers on no-tool cases are not graded beyond the no-tool decision.
 
 ## Stages
 
-- **Stage A (exploratory, already collected).** Greedy run `runs/2026-12-28-greedy`: 49 cases × 6 configurations (2 weight variants × 3 KV cache types). Used descriptively; no confirmatory claims.
-- **Stage B (confirmatory, stochastic).** 35 non-long cases (clear tools, distractors, no-tool and missing-information categories) × 4 primary configurations (`ref-f16kv`, `q4-f16kv`, `ref-q8kv`, `q4-q8kv`) × 3 seeds. The `q4_0` KV configurations are exploratory and not included in Stage B. Each case/config/seed is requested once. Run IDs: `2026-12-28-sampling-101`, `-202`, `-303`.
-- **Stage C (repeatability check).** Greedy `ref-f16kv` repeated once on the 35 non-long cases (`run_id=2026-12-28-greedy-repeat`) to check whether greedy outputs reproduce Stage A.
-- **Stage D (memory scaling).** Server startup memory breakdown for all 6 configurations at context sizes 8192, 32768, 131072 and 262144 tokens. No generation; model weights and KV/recurrent state allocations parsed from llama.cpp logs.
+- **Stage A (greedy):** all 308 cases × all 6 configurations (`ref`/`q4` × `f16`/`q8_0`/`q4_0`), greedy decoding. Run ID: `greedy`.
+- **Stage B (sampling):** all 264 non-long cases × 4 primary configurations (`ref-f16kv`, `q4-f16kv`, `ref-q8kv`, `q4-q8kv`) × 5 seeds = 5,280 requests per configuration comparison. Run IDs: `sampling-101` … `sampling-505`.
+- **Stage C (repeatability):** greedy `ref-f16kv` repeated on the 264 non-long cases. Run ID: `greedy-repeat`.
+- **Stage D (memory scaling):** all 6 configurations at context sizes 8,192 / 32,768 / 131,072 / 262,144 tokens on L40S; startup memory breakdown parsed from llama.cpp logs. No generation.
 
-## Primary and secondary outcomes
+Long-context cases are included in Stage A greedy evaluation across all configurations but excluded from Stage B stochastic sampling because of compute budget. This is a pre-specified scope limitation.
 
-- **Primary (Stage B):** per-configuration safe expected accuracy (mean over seeds and cases, with paired case-level bootstrap 95% CI for differences vs the baseline `ref-f16kv`), and action divergence from the baseline measured by the rate of samples taking an action never observed in the baseline's three seeded samples and mean per-case Jensen-Shannon divergence between empirical action distributions.
-- **Secondary:** strict expected accuracy; tool selection; argument agreement; no-tool decisions; invalid outputs; baseline self-consistency (fraction of cases with identical action across all three seeds, mean pairwise agreement, number of distinct actions); Stage A descriptive metrics for all 49 cases and 6 configurations; Stage C greedy repeat agreement; Stage D memory savings by context length.
-- Action signature: decision (`tool_call`, `no_tool`, `invalid`) plus normalized tool names and arguments; invalid signatures include sorted invalid reasons.
+## Outcomes and statistical analysis
 
-## Analysis plan
-
-- Report all outcomes with confidence intervals. Confidence intervals for proportions use Wilson 95% intervals; paired comparisons use 10,000 case-level bootstrap resamples with a fixed RNG seed (20261228). Exact two-sided McNemar tests are reported for paired binary majority outcomes (at least 2 of 3 seeds passing). Holm correction is applied across the three compressed primary configurations within each family of tests.
-- No case exclusions. Server or parsing failures remain in the denominator as invalid outputs.
-- Any deviation from this protocol is recorded in the final report. Exploratory analyses are labeled as such.
-- Limitations are explicit: one model family, one hardware/runtime, synthetic calendar tasks, no BF16 original, limited sample size; results are not production-readiness evidence.
+- **Primary outcomes (Stage B):** (1) safe expected accuracy, the mean over five seeds per case averaged over the 264 non-long cases; (2) action divergence from baseline, measured by the rate of samples taking an action never observed in the baseline's five samples for that case, and by per-case Jensen-Shannon divergence between empirical action distributions.
+- **Secondary outcomes:** strict expected accuracy, tool selection, argument agreement, no-tool decisions, invalid outputs, baseline self-consistency across five seeds, Stage A descriptive metrics for all 308 cases and 6 configurations, Stage C repeatability, Stage D GPU memory savings by context length, and per-category breakdowns (exploratory subgroup analyses).
+- **Confidence intervals:** Wilson 95% intervals for single greedy proportions; case-level cluster bootstrap (10,000 resamples, fixed RNG seed 20261228) for seed-averaged and paired metrics.
+- **Hypothesis tests:** two-sided paired sign-flip permutation tests for mean differences; exact McNemar tests for paired binary majority outcomes (at least 3/5 seeds passing). Holm correction across the three compressed primary configurations within each family of tests; alpha 0.05.
+- **Sample size rationale:** 264 stochastic cases × 5 seeds (1,320 observations per configuration) across seven categories gives substantially narrower intervals than a small pilot; if the baseline pass rate is around 0.8, the approximate case-level half-width for a paired difference is roughly ±4–5 percentage points; bootstrap intervals are reported exactly.
+- **No exclusions:** every run and every case is included; failures remain invalid outputs in the denominator.
+- **Deviations:** any deviation from this protocol is reported in the final report.
 
 ## Reproducibility
 
-- Commands and configuration files are committed in this repository. Expected outputs: `results/analysis.json`, `results/tables.md`, `results/memory-scaling.json` and `STUDY.md`.
-- Model files live outside the repository in `~/.cache/agent-compression-eval/models/inkling-2-mini/`.
-- Frozen file hashes (SHA-256): recorded in `results/environment.json`; `cases.json` and `rubric.json` are committed and must not change during Stages B–D.
+- Dataset generator: `scripts/build_dataset.py`.
+- Harness: `agent_compression_eval` package; Modal runner: `scripts/modal_eval.py`.
+- Expected outputs: `results/analysis.json`, `results/tables.md`, `results/memory-scaling.json`, `results/environment.json`, `results/traces.tar.gz`, and `STUDY.md`.
+- Hardware, runtime, model and file hashes are recorded in `results/environment.json`.

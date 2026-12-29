@@ -27,7 +27,7 @@ def main(argv: list[str] | None = None) -> int:
         "--study",
         type=Path,
         default=None,
-        help="Study specification JSON file (defaults to the frozen v1 study)",
+        help="Optional study specification JSON file (defaults to the canonical study)",
     )
     args = parser.parse_args(argv)
     study = StudyContext.from_spec(load_study_spec(args.study))
@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     stage_c = analyze_stage_c(study)
     memory = analyze_memory(study)
     output = {
-        "stage_a_exploratory_greedy": stage_a,
+        "stage_a_greedy": stage_a,
         "stage_b_stochastic": stage_b,
         "stage_c_greedy_repeat": stage_c,
         "stage_d_memory_scaling": memory,

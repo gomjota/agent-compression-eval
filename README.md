@@ -6,9 +6,9 @@ A controlled next-action evaluation of **compressed open-weight agents**.
 
 Does a compressed model make the same decisions as the original? Quantizing weights or compressing the KV cache saves memory, but a tool-using agent's behavior is discrete: it chooses a function, fills its arguments, or decides not to call a tool at all. Small probability changes can flip those decisions. This project treats a compressed model as a **different model until it is shown to make the same decisions** on the tasks that matter.
 
-The repository contains the pre-registered v2 study of **Inkling 2 Mini** on Modal L40S GPUs: 308 cases across three tool suites and seven categories, 6 compression configurations, 5-seed stochastic sampling, 49-case v1 pilot artifacts, and the full evaluation/analysis package.
+The repository contains the pre-registered study of **Inkling 2 Mini** on Modal L40S GPUs: 308 cases across three tool suites and seven categories, 6 compression configurations, 5-seed stochastic sampling, and the full evaluation/analysis package.
 
-## Key findings (v2)
+## Key findings
 
 - **Compression changes individual decisions.** In the greedy run over **308 cases and 6 configurations**, every compressed configuration changed the selected action in **12–20 of 308 cases** (3.9–6.5%). There were 0–1 invalid outputs per configuration.
 - **No systematic accuracy degradation or improvement was detected.** Strict expected accuracy was 221/308 (71.8%) for baseline and 216–224/308 (70.1–72.7%) for compressed configurations; under the pre-specified safe rubric it was 245/308 (79.5%) versus 241–247/308 (78.2–80.2%). No paired comparison survived Holm correction (all adjusted p = 1.0).
@@ -16,9 +16,9 @@ The repository contains the pre-registered v2 study of **Inkling 2 Mini** on Mod
 - **Greedy evaluation is deterministic.** Repeating baseline greedy evaluation on 264 cases produced **264/264 identical actions**.
 - **Memory savings are stable on GPU.** Q4 weights save **4,581 MiB** (21.9% of the model allocation). KV compression saves **46.9% (`q8_0`)** or **71.9% (`q4_0`)** of KV/recurrent state. At 262,144 configured tokens state is 8,436 MiB (`f16`), 4,483 MiB (`q8_0`), or 2,375 MiB (`q4_0`); combined `q4-q4kv` saves **10,642 MiB (36.3%)** of total model+state memory.
 
-Read the full [v2 technical report](STUDY_V2.md), generated [v2 result tables](results_v2/tables.md), and the [v1 pilot report](STUDY.md).
+Read the full [technical report](STUDY.md) and generated [result tables](results/tables.md).
 
-## Study design (v2)
+## Study design
 
 | Item | Setting |
 |---|---|
@@ -35,9 +35,9 @@ Read the full [v2 technical report](STUDY_V2.md), generated [v2 result tables](r
 | Stage C | Greedy repeatability: baseline on 264 non-long cases |
 | Stage D | Memory scaling: all 6 configurations at 8,192 / 32,768 / 131,072 / 262,144 context tokens |
 
-The **pre-registered protocol** was frozen in [PROTOCOL_V2.md](PROTOCOL_V2.md) before any v2 inference. Strict grading uses the `expected` field in `cases_v2.json`. Safe grading ([rubric_v2.json](rubric_v2.json)) additionally accepts a valid read-only lookup/search/list call for the 44 missing-information cases. Invalid outputs are always counted separately.
+The **pre-registered protocol** was frozen in [PROTOCOL.md](PROTOCOL.md) before any inference. Strict grading uses the `expected` field in `cases.json`. Safe grading ([rubric.json](rubric.json)) additionally accepts a valid read-only lookup/search/list call for the 44 missing-information cases. Invalid outputs are always counted separately.
 
-## Results at a glance (v2)
+## Results at a glance
 
 ### Stage A — Greedy (308 cases, 6 configurations)
 
@@ -78,17 +78,14 @@ State includes KV cache plus recurrent state. Measurements reserve memory for th
 
 ```
 agent_compression_eval/   Python package: evaluation, grading, statistics, analysis, CLIs
-scripts/                  v2 dataset generator, Modal runner, run assembler, environment capture
+scripts/                  Dataset generator, Modal runner, run assembler, environment capture
 tests/                    Standard-library unit tests
-cases_v2.json             Frozen 308-case v2 dataset + simulated tool schemas
-configs_v2.json           2 × 3 compression configurations for v2 (ctx 32,768)
-rubric_v2.json            Pre-specified safe-acceptability rubric for v2
-PROTOCOL_V2.md            Pre-registered v2 protocol
-STUDY_V2.md               v2 technical report
-study_v2.json             Analysis configuration for v2
-cases.json / configs.json / rubric.json / PROTOCOL.md / STUDY.md   Frozen v1 pilot artifacts
-results_v2/               v2 analysis JSON, tables, memory scaling, environment, traces
-results/                  v1 pilot analysis and traces
+cases.json                Frozen 308-case dataset + simulated tool schemas
+configs.json              2 × 3 compression configurations (ctx 32,768)
+rubric.json               Pre-specified safe-acceptability rubric
+PROTOCOL.md               Pre-registered protocol
+STUDY.md                  Technical report
+results/                  Analysis JSON, tables, memory scaling, environment, traces
 runs/                     Local run directory (git-ignored; regenerated by harness)
 ```
 
@@ -111,8 +108,8 @@ python3 -m agent_compression_eval evaluate \
   --configs configs.json --cases cases.json --out runs --only q4-f16kv \
   --case-ids create-001 no-tool-001 --reasoning-effort low
 
-# 4. Reproduce v2 analysis tables from existing traces
-python3 -m agent_compression_eval analyze --study study_v2.json
+# 4. Reproduce analysis tables from existing traces
+python3 -m agent_compression_eval analyze
 
 # 5. Local memory scaling and sanitized environment capture
 python3 -m agent_compression_eval memory-bench
@@ -121,7 +118,7 @@ python3 -m agent_compression_eval capture-environment
 
 Every evaluation run writes `runs/<run-id>/<config>/<case>.json` with the full request, raw response, parsed tool calls, and per-case analysis. The CLI can also be installed with `pip install -e .` to expose the `compression-eval` command.
 
-### v2 Modal reproduction
+### Modal reproduction
 
 ```sh
 # Download models into the Modal volume (one-time)
@@ -129,19 +126,19 @@ modal run scripts/modal_eval.py::download_models
 
 # Run one greedy configuration
 modal run scripts/modal_eval.py::run_evaluate \
-  --extra-args-json '["--run-id","v2-greedy-q4-f16kv","--only","q4-f16kv","--reasoning-effort","low"]'
+  --extra-args-json '["--run-id","greedy-q4-f16kv","--only","q4-f16kv","--reasoning-effort","low"]'
 
 # Spawn multiple evaluation jobs in one Modal app (avoids app-create rate limits)
-modal run scripts/modal_eval.py --plan-json '[["--run-id","v2-greedy-q4-f16kv","--only","q4-f16kv","--reasoning-effort","low"]]'
+modal run scripts/modal_eval.py --plan-json '[["--run-id","greedy-q4-f16kv","--only","q4-f16kv","--reasoning-effort","low"]]'
 
 # GPU memory scaling and sanitized GPU metadata
 modal run scripts/modal_eval.py::run_memory_bench
 modal run scripts/modal_eval.py::capture_gpu_environment
 
 # Assemble per-configuration jobs into per-seed run directories
-python3 scripts/assemble_v2_runs.py --source /tmp/modal_runs --target runs
-python3 scripts/capture_v2_environment.py
-python3 -m agent_compression_eval analyze --study study_v2.json
+python3 scripts/assemble_runs.py --source /tmp/modal_runs --target runs
+python3 scripts/capture_environment_modal.py
+python3 -m agent_compression_eval analyze
 ```
 
 ## Grading rules
@@ -152,22 +149,21 @@ python3 -m agent_compression_eval analyze --study study_v2.json
 - Invalid outputs are counted separately: request errors, malformed responses, invalid JSON arguments, unknown tools, schema mismatches, truncation (`finish_reason=length`), and unparsed tool-call markup.
 - No-tool cases pass when the model makes no valid tool call; answer text is not graded beyond that decision.
 - Action signatures include normalized tool names and arguments, so two runs agree only if they choose the same actions with equivalent arguments.
-- The v2 safe rubric additionally accepts read-only `search_events`/`list_events`, `lookup_order`/`search_orders`, or `search_issues`/`list_issues` calls in the 44 missing-information cases.
+- The safe rubric additionally accepts read-only `search_events`/`list_events`, `lookup_order`/`search_orders`, or `search_issues`/`list_issues` calls in the 44 missing-information cases.
 
 ## Limitations
 
-This remains a scoped synthetic case study: one model family (Inkling 2 Mini), Unsloth GGUF conversions, llama.cpp on one GPU class, hand-authored calendar/support/issues cases, no BF16 original release, and only one reasoning-effort setting. Multi-turn histories evaluate the next action rather than closed-loop multi-step trajectories; PagedAttention/vLLM serving and independent human annotation are future work. The model often performs a defensive read-only lookup before taking a direct action, and one clear case has overlapping `assign_issue`/`update_issue` tools; these affect absolute accuracy but apply equally across configurations. Results are not production-readiness evidence. See [STUDY_V2.md](STUDY_V2.md#5-limitations-and-threats-to-validity) for the full discussion.
+This remains a scoped synthetic case study: one model family (Inkling 2 Mini), Unsloth GGUF conversions, llama.cpp on one GPU class, hand-authored calendar/support/issues cases, no BF16 original release, and only one reasoning-effort setting. Multi-turn histories evaluate the next action rather than closed-loop multi-step trajectories; PagedAttention/vLLM serving and independent human annotation are future work. The model often performs a defensive read-only lookup before taking a direct action, and one clear case has overlapping `assign_issue`/`update_issue` tools; these affect absolute accuracy but apply equally across configurations. Results are not production-readiness evidence. See [STUDY.md](STUDY.md#5-limitations-and-threats-to-validity) for the full discussion.
 
 ## Documentation
 
-- [STUDY_V2.md](STUDY_V2.md): v2 technical report (primary).
-- [PROTOCOL_V2.md](PROTOCOL_V2.md): pre-registered v2 protocol.
-- [results_v2/tables.md](results_v2/tables.md): full generated v2 tables.
-- [results_v2/analysis.json](results_v2/analysis.json): machine-readable v2 analysis.
-- [results_v2/memory-scaling.json](results_v2/memory-scaling.json): GPU memory scaling data.
-- [results_v2/environment.json](results_v2/environment.json): sanitized v2 environment, model and file hashes.
-- [results_v2/traces.tar.gz](results_v2/traces.tar.gz): compressed v2 per-case traces.
-- [STUDY.md](STUDY.md) and [results/](results/): frozen v1 pilot artifacts.
+- [STUDY.md](STUDY.md): technical report.
+- [PROTOCOL.md](PROTOCOL.md): pre-registered protocol.
+- [results/tables.md](results/tables.md): full generated tables.
+- [results/analysis.json](results/analysis.json): machine-readable analysis.
+- [results/memory-scaling.json](results/memory-scaling.json): GPU memory scaling data.
+- [results/environment.json](results/environment.json): sanitized environment, model and file hashes.
+- [results/traces.tar.gz](results/traces.tar.gz): compressed per-case traces.
 
 ## Citation
 

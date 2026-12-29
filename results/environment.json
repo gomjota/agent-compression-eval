@@ -1,74 +1,74 @@
 {
-  "generated_at": "2026-12-29T02:59:26Z",
+  "generated_at": "2026-12-29T04:44:01Z",
   "hardware": {
-    "model_name": "MacBook Pro",
-    "model_identifier": "Mac16,7",
-    "chip": "Apple M4 Pro",
-    "total_number_of_cores": "14 (10 Performance and 4 Efficiency)",
-    "memory": "48 GB",
-    "gpu_model": "Apple M4 Pro",
-    "gpu_cores": 20,
-    "metal_support": "Metal 4",
-    "macos_product_version": "27.2.1",
-    "macos_build_version": "26B131",
-    "memory_bytes": 51539607552,
-    "cpu_cores_total": 14,
-    "cpu_cores_performance": 10,
-    "cpu_cores_efficiency": 4
+    "platform": "Modal L40S GPU, CUDA 12.8.1 container",
+    "gpu": "NVIDIA L40S, 46068 MiB, 620.70.10, 8.9",
+    "cuda": "container CUDA 12.8.1; driver UMD 13.5",
+    "gpu_environment_captured_at": "2026-12-29T04:29:45Z"
   },
   "runtime": {
-    "llama_server_version": "version: 1.2.0 (build 13368, commit 7b923e60a)",
-    "python": "3.14.5 (main, May 10 2026, 10:21:34) [Clang 21.0.0 (clang-2100.0.123.102)]",
-    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+    "llama_server_version": "version: 1.2.0-dev (build 13368, commit 7b923e60a)",
+    "python": "3.12.15 (main, Oct 21 2026, 17:49:21) [Clang 23.1.3 ]",
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.39"
   },
   "models": {
     "Inkling-2-Mini-UD-Q4_K_XL.gguf": {
       "path_label": "<models_dir>/Inkling-2-Mini-UD-Q4_K_XL.gguf",
-      "bytes": 17629760736,
-      "sha256": "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3"
+      "missing": true
     },
     "Inkling-2-Mini-UD-Q8_K_XL.gguf": {
       "path_label": "<models_dir>/Inkling-2-Mini-UD-Q8_K_XL.gguf",
-      "bytes": 22867452896,
-      "sha256": "2da51788d43a17e1f033bec420fa83ba9cb87ac1f0130dc9135a4d2ed2678b68"
+      "missing": true
     }
   },
   "files": {
     "cases.json": {
-      "bytes": 266401,
-      "sha256": "f998d1e72dc90c72de99a6039a9aaea353011609cd8a6741500e8a0613223580"
+      "bytes": 3813252,
+      "sha256": "77a85b61473597cef473d7b67867d3b32073d0f60a0aee6d2ca7b542f1ac55d8"
     },
     "configs.json": {
-      "bytes": 1468,
-      "sha256": "5fdfbed9ca2c12a59ad4e348a150ee4f4597f42bf1c49984385b982d3c657f2d"
+      "bytes": 1469,
+      "sha256": "061b86edf95c7a28998ff371b25b0a1b3e8100dca15ff548828f46fdf0ace5b5"
     },
     "rubric.json": {
-      "bytes": 522,
-      "sha256": "62223c35920e9a20bb4ad4b6865c123da5c39d68ae830b5a79762bb34e9969bd"
+      "bytes": 3533,
+      "sha256": "bdc2a03a832346970a4155c1a2da87760ed60021e946abc4634409a3dc667576"
     },
     "PROTOCOL.md": {
-      "bytes": 6437,
-      "sha256": "107aa052361a03ab5d7231a5ec0f545c7d138840fa694ad39592b1fa5b275f48"
+      "bytes": 6877,
+      "sha256": "5c48adcaa0cf8dabb2f61a4542e5292b16dcbe8f657b59489f558ff38955912b"
     },
     "STUDY.md": {
-      "bytes": 26297,
-      "sha256": "8d6da5f2c42a7e15756e3d1542cf8c30ddb75b1127656c365941a3cd9f351c24"
+      "bytes": 25396,
+      "sha256": "9be845089533ea798802e60588b9c8e256cad55816055085a427a92025a392dc"
     },
     "README.md": {
-      "bytes": 10915,
-      "sha256": "a82dd0cc27aa60fd3a17ef6e77cc72d9ebba64cc5f97d231aa258047e3d9d06e"
-    },
-    "LICENSE": {
-      "bytes": 1064,
-      "sha256": "9f75f6a0b00ea3c2bd423ab081cb60743856f22d45b592915802de43725ad45f"
+      "bytes": 12200,
+      "sha256": "f32eeba691896c484e7211ca43f1e3e82ed92db0659df0ed66d2c10e468107e7"
     },
     "CITATION.cff": {
-      "bytes": 534,
-      "sha256": "0a031a5ec511e21032ef46ddd94f41e10fb907f3a666ab9e58cc321b499c6b79"
+      "bytes": 511,
+      "sha256": "a541451f1b88b4859837ac80bdc2e230386b8611ff153625de788ba9dc41ceaa"
     },
     "pyproject.toml": {
       "bytes": 721,
       "sha256": "a9abeb740a9900405f5d9f7c91d02a9634d2b3fbfbcadf95e19ebb166a89f44f"
+    },
+    "scripts/build_dataset.py": {
+      "bytes": 108686,
+      "sha256": "af7077d5e69b6edfa00ca1e34866d7810e79c2bf917a498f2a48182395a4a03f"
+    },
+    "scripts/modal_eval.py": {
+      "bytes": 11568,
+      "sha256": "72699785b066e49883900d48773dce7a0634b00688122e2d6fb1ba464ab33c50"
+    },
+    "scripts/assemble_runs.py": {
+      "bytes": 2766,
+      "sha256": "2be60f02f7acd3d08de13bbecd79fce5fd64a0808270a1948b8676883f1870b9"
+    },
+    "scripts/capture_environment_modal.py": {
+      "bytes": 3201,
+      "sha256": "b858cb98e12df17f99880862bf11f14c468773ea51220f21d72eb33c93406589"
     },
     "agent_compression_eval/__init__.py": {
       "bytes": 97,
@@ -79,28 +79,28 @@
       "sha256": "2b4324e791f38275cb04062e7e7375d91dc338d8d3a78b82db5aecda9c6b2997"
     },
     "agent_compression_eval/analysis.py": {
-      "bytes": 27887,
-      "sha256": "569559f4f2ca8300d68d561c1ba71796121e89684ef5a2dd7d0db0aed7deedd1"
+      "bytes": 29676,
+      "sha256": "c330d701ce010257bf93419e17dbe3c3beee299633e9647adf604b36eb84dbc8"
     },
     "agent_compression_eval/analyze.py": {
-      "bytes": 1069,
-      "sha256": "154b82e2d592119281448bb610df2390b40ccd8973bc6b00f96bd0c791621612"
+      "bytes": 1755,
+      "sha256": "57c95e58746e33722412e0dbd74ddbf453368358e9977280ce9bdf0a62cb3ea1"
     },
     "agent_compression_eval/cli.py": {
       "bytes": 1371,
       "sha256": "689f5196119c22aa7b853b77fa7517d8e36c2122141f5e5c12cf76ac43496a41"
     },
     "agent_compression_eval/config.py": {
-      "bytes": 2487,
-      "sha256": "aa1abeb4f665c2120c41f777c542c957698393f8252d1d0736a8b801fe0d4811"
+      "bytes": 5421,
+      "sha256": "5829eaeba40cd62b41c8ee83b989d39327025567daf1d2afac2a6f3a3b2a0615"
     },
     "agent_compression_eval/environment.py": {
       "bytes": 5638,
       "sha256": "a147a3de5cdbb33db12ce7eac28fbe3ef188422b19f4558dd851a53cc1d14e60"
     },
     "agent_compression_eval/evaluate.py": {
-      "bytes": 15817,
-      "sha256": "8c62226830d63645e31b06fa2ac41651715cc9bdf7d14dc34ec2c28fde1ef13d"
+      "bytes": 16163,
+      "sha256": "58befea987a0b9fa19c6d7b5665724610442f67daecb4eca881c752773ad8bdb"
     },
     "agent_compression_eval/file_io.py": {
       "bytes": 1237,
@@ -111,8 +111,8 @@
       "sha256": "61a0182934d46ce189072ad55fba8439b3de3ccc31bcd8c33afee4b12a4d9a10"
     },
     "agent_compression_eval/memory_bench.py": {
-      "bytes": 4829,
-      "sha256": "85587c307ada821e1a035022ae1e093386e48e26c8ed834f5a7d980403c6fb6b"
+      "bytes": 5447,
+      "sha256": "ed8419d124bb205ce9276ab8174d0aea9182d8332065829fde1170a0e345801c"
     },
     "agent_compression_eval/metrics.py": {
       "bytes": 7052,
@@ -135,44 +135,16 @@
       "sha256": "134c8508219a15ed958fced3325711243662b0687631e0bf04fac3f7223cfc43"
     },
     "agent_compression_eval/server.py": {
-      "bytes": 8049,
-      "sha256": "52f4e7492d58c2232258b36e5f97efcc6d650245e58da4b5e807d8d7145c3c9d"
+      "bytes": 8094,
+      "sha256": "5a9ee6df2f48fa37ed7dc19aeaa4a573141a7cc59d669ba49b66f1a56fc13a73"
     },
     "agent_compression_eval/stats.py": {
       "bytes": 4830,
       "sha256": "5dac41498ef804482b6129708ee34a47992026fef25d53f69389ceb8496e6ed2"
     },
     "agent_compression_eval/tables.py": {
-      "bytes": 9436,
-      "sha256": "8d2373310466cf4677ed6c0008d3a1610b728905c47d41baa8ffa6ccb47d38cb"
-    },
-    "tests/test_grading.py": {
-      "bytes": 9811,
-      "sha256": "806b1289ae60246428fdeb48ef923167a4ff9f68c43b6e35cbb8cd3f765b409a"
-    },
-    "tests/test_memory_parse.py": {
-      "bytes": 2355,
-      "sha256": "d09a6a7fa3b10fc3816eb04e73f2f1941d1a37e7d650f1e9783e06ff78484603"
-    },
-    "tests/test_normalization.py": {
-      "bytes": 1553,
-      "sha256": "a68595e695255f1ed8f8fb1b82227d6c55d2501f0c33149851367a24e699c473"
-    },
-    "tests/test_project_data.py": {
-      "bytes": 1167,
-      "sha256": "4cdc3858e1852bc7368ee616f121f5e420a2df740b4ca9a47513650faa096651"
-    },
-    "tests/test_schema.py": {
-      "bytes": 1839,
-      "sha256": "ef5540a9f6cffb6ad46cf24db3bd750dd1f052f40d3f07f032e2e0915caf9ce9"
-    },
-    "tests/test_stats.py": {
-      "bytes": 2745,
-      "sha256": "fa8bcf982e05179ad4f86fbef9bb9bde7e6090a56fc68efbc1be83252e2f0282"
-    },
-    ".github/workflows/ci.yml": {
-      "bytes": 557,
-      "sha256": "7ad79d1b701113d935313c76195284170fd4c07764b25f787e1ead721c551db8"
+      "bytes": 10112,
+      "sha256": "ca78fbdeccad8db081f5f370d74e219955c35f6629361a66179271e658c0a111"
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T16:13:10Z",
+  "generated_at": "2026-12-29T04:29:29Z",
   "ctx_sizes": [
     8192,
     32768,
@@ -13,19 +13,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 8192,
       "status": "ok",
-      "startup_s": 7.08,
+      "startup_s": 16.95,
       "memory": {
         "model_mib": 20913,
         "context_mib": 499,
-        "compute_mib": 153,
+        "compute_mib": 180,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 16771,
-            "self_mib": 21565,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 23414,
+            "self_mib": 21593,
             "model_mib": 20913,
             "context_mib": 499,
-            "compute_mib": 153
+            "compute_mib": 180
           }
         },
         "kv_cache_mib": 496.0,
@@ -45,9 +45,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 22192.1
+        "rss_after_load_mib": 2689.0
       },
-      "log": "runs/memory-scaling/ref-f16kv/ctx-8192.log"
+      "log": "/results/memory-logs/ref-f16kv/ctx-8192.log"
     },
     {
       "config": "ref-f16kv",
@@ -55,19 +55,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 32768,
       "status": "ok",
-      "startup_s": 2.54,
+      "startup_s": 8.86,
       "memory": {
         "model_mib": 20913,
         "context_mib": 1267,
-        "compute_mib": 153,
+        "compute_mib": 252,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 16003,
-            "self_mib": 22333,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 22574,
+            "self_mib": 22433,
             "model_mib": 20913,
             "context_mib": 1267,
-            "compute_mib": 153
+            "compute_mib": 252
           }
         },
         "kv_cache_mib": 1264.0,
@@ -87,9 +87,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 23045.0
+        "rss_after_load_mib": 2758.8
       },
-      "log": "runs/memory-scaling/ref-f16kv/ctx-32768.log"
+      "log": "/results/memory-logs/ref-f16kv/ctx-32768.log"
     },
     {
       "config": "ref-f16kv",
@@ -97,19 +97,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 131072,
       "status": "ok",
-      "startup_s": 3.04,
+      "startup_s": 9.77,
       "memory": {
         "model_mib": 20913,
         "context_mib": 4339,
-        "compute_mib": 153,
+        "compute_mib": 540,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 12931,
-            "self_mib": 25405,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 19214,
+            "self_mib": 25793,
             "model_mib": 20913,
             "context_mib": 4339,
-            "compute_mib": 153
+            "compute_mib": 540
           }
         },
         "kv_cache_mib": 4336.0,
@@ -129,9 +129,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 25774.4
+        "rss_after_load_mib": 3054.2
       },
-      "log": "runs/memory-scaling/ref-f16kv/ctx-131072.log"
+      "log": "/results/memory-logs/ref-f16kv/ctx-131072.log"
     },
     {
       "config": "ref-f16kv",
@@ -139,19 +139,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 262144,
       "status": "ok",
-      "startup_s": 3.53,
+      "startup_s": 8.78,
       "memory": {
         "model_mib": 20913,
         "context_mib": 8435,
-        "compute_mib": 153,
+        "compute_mib": 924,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 8835,
-            "self_mib": 29501,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 14732,
+            "self_mib": 30273,
             "model_mib": 20913,
             "context_mib": 8435,
-            "compute_mib": 153
+            "compute_mib": 924
           }
         },
         "kv_cache_mib": 8432.0,
@@ -171,9 +171,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 30353.7
+        "rss_after_load_mib": 3442.3
       },
-      "log": "runs/memory-scaling/ref-f16kv/ctx-262144.log"
+      "log": "/results/memory-logs/ref-f16kv/ctx-262144.log"
     },
     {
       "config": "q4-f16kv",
@@ -181,19 +181,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 8192,
       "status": "ok",
-      "startup_s": 10.58,
+      "startup_s": 11.04,
       "memory": {
         "model_mib": 16332,
         "context_mib": 499,
-        "compute_mib": 153,
+        "compute_mib": 181,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 21352,
-            "self_mib": 16985,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 27994,
+            "self_mib": 17013,
             "model_mib": 16332,
             "context_mib": 499,
-            "compute_mib": 153
+            "compute_mib": 181
           }
         },
         "kv_cache_mib": 496.0,
@@ -213,9 +213,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 11437.0
+        "rss_after_load_mib": 2263.5
       },
-      "log": "runs/memory-scaling/q4-f16kv/ctx-8192.log"
+      "log": "/results/memory-logs/q4-f16kv/ctx-8192.log"
     },
     {
       "config": "q4-f16kv",
@@ -223,19 +223,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 32768,
       "status": "ok",
-      "startup_s": 2.02,
+      "startup_s": 6.59,
       "memory": {
         "model_mib": 16332,
         "context_mib": 1267,
-        "compute_mib": 153,
+        "compute_mib": 253,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 20584,
-            "self_mib": 17753,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 27154,
+            "self_mib": 17853,
             "model_mib": 16332,
             "context_mib": 1267,
-            "compute_mib": 153
+            "compute_mib": 253
           }
         },
         "kv_cache_mib": 1264.0,
@@ -255,9 +255,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 18304.6
+        "rss_after_load_mib": 2334.8
       },
-      "log": "runs/memory-scaling/q4-f16kv/ctx-32768.log"
+      "log": "/results/memory-logs/q4-f16kv/ctx-32768.log"
     },
     {
       "config": "q4-f16kv",
@@ -265,19 +265,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 131072,
       "status": "ok",
-      "startup_s": 2.03,
+      "startup_s": 6.57,
       "memory": {
         "model_mib": 16332,
         "context_mib": 4339,
-        "compute_mib": 153,
+        "compute_mib": 541,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 17512,
-            "self_mib": 20825,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 23794,
+            "self_mib": 21213,
             "model_mib": 16332,
             "context_mib": 4339,
-            "compute_mib": 153
+            "compute_mib": 541
           }
         },
         "kv_cache_mib": 4336.0,
@@ -297,9 +297,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 21389.5
+        "rss_after_load_mib": 2627.5
       },
-      "log": "runs/memory-scaling/q4-f16kv/ctx-131072.log"
+      "log": "/results/memory-logs/q4-f16kv/ctx-131072.log"
     },
     {
       "config": "q4-f16kv",
@@ -307,19 +307,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 262144,
       "status": "ok",
-      "startup_s": 2.53,
+      "startup_s": 6.56,
       "memory": {
         "model_mib": 16332,
         "context_mib": 8435,
-        "compute_mib": 153,
+        "compute_mib": 925,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 13416,
-            "self_mib": 24921,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 19314,
+            "self_mib": 25693,
             "model_mib": 16332,
             "context_mib": 8435,
-            "compute_mib": 153
+            "compute_mib": 925
           }
         },
         "kv_cache_mib": 8432.0,
@@ -339,9 +339,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 25491.5
+        "rss_after_load_mib": 3016.9
       },
-      "log": "runs/memory-scaling/q4-f16kv/ctx-262144.log"
+      "log": "/results/memory-logs/q4-f16kv/ctx-262144.log"
     },
     {
       "config": "ref-q8kv",
@@ -349,19 +349,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 8192,
       "status": "ok",
-      "startup_s": 13.63,
+      "startup_s": 8.96,
       "memory": {
         "model_mib": 20913,
         "context_mib": 270,
-        "compute_mib": 156,
+        "compute_mib": 180,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 16997,
-            "self_mib": 21340,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 23642,
+            "self_mib": 21364,
             "model_mib": 20913,
             "context_mib": 270,
-            "compute_mib": 156
+            "compute_mib": 180
           }
         },
         "kv_cache_mib": 263.5,
@@ -381,9 +381,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 10080.0
+        "rss_after_load_mib": 2661.3
       },
-      "log": "runs/memory-scaling/ref-q8kv/ctx-8192.log"
+      "log": "/results/memory-logs/ref-q8kv/ctx-8192.log"
     },
     {
       "config": "ref-q8kv",
@@ -391,19 +391,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 32768,
       "status": "ok",
-      "startup_s": 2.53,
+      "startup_s": 8.74,
       "memory": {
         "model_mib": 20913,
         "context_mib": 678,
-        "compute_mib": 156,
+        "compute_mib": 252,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 16589,
-            "self_mib": 21748,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 23162,
+            "self_mib": 21844,
             "model_mib": 20913,
             "context_mib": 678,
-            "compute_mib": 156
+            "compute_mib": 252
           }
         },
         "kv_cache_mib": 671.5,
@@ -423,9 +423,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 22705.7
+        "rss_after_load_mib": 2736.2
       },
-      "log": "runs/memory-scaling/ref-q8kv/ctx-32768.log"
+      "log": "/results/memory-logs/ref-q8kv/ctx-32768.log"
     },
     {
       "config": "ref-q8kv",
@@ -433,19 +433,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 131072,
       "status": "ok",
-      "startup_s": 2.02,
+      "startup_s": 8.93,
       "memory": {
         "model_mib": 20913,
         "context_mib": 2310,
-        "compute_mib": 156,
+        "compute_mib": 540,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 14957,
-            "self_mib": 23380,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 21242,
+            "self_mib": 23764,
             "model_mib": 20913,
             "context_mib": 2310,
-            "compute_mib": 156
+            "compute_mib": 540
           }
         },
         "kv_cache_mib": 2303.5,
@@ -465,9 +465,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 24358.5
+        "rss_after_load_mib": 3032.6
       },
-      "log": "runs/memory-scaling/ref-q8kv/ctx-131072.log"
+      "log": "/results/memory-logs/ref-q8kv/ctx-131072.log"
     },
     {
       "config": "ref-q8kv",
@@ -475,19 +475,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 262144,
       "status": "ok",
-      "startup_s": 3.04,
+      "startup_s": 8.76,
       "memory": {
         "model_mib": 20913,
         "context_mib": 4486,
-        "compute_mib": 156,
+        "compute_mib": 924,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 12781,
-            "self_mib": 25556,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 18682,
+            "self_mib": 26324,
             "model_mib": 20913,
             "context_mib": 4486,
-            "compute_mib": 156
+            "compute_mib": 924
           }
         },
         "kv_cache_mib": 4479.5,
@@ -507,9 +507,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 26533.8
+        "rss_after_load_mib": 3418.4
       },
-      "log": "runs/memory-scaling/ref-q8kv/ctx-262144.log"
+      "log": "/results/memory-logs/ref-q8kv/ctx-262144.log"
     },
     {
       "config": "q4-q8kv",
@@ -517,19 +517,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 8192,
       "status": "ok",
-      "startup_s": 10.1,
+      "startup_s": 6.67,
       "memory": {
         "model_mib": 16332,
         "context_mib": 270,
-        "compute_mib": 156,
+        "compute_mib": 181,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 21578,
-            "self_mib": 16759,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 28222,
+            "self_mib": 16784,
             "model_mib": 16332,
             "context_mib": 270,
-            "compute_mib": 156
+            "compute_mib": 181
           }
         },
         "kv_cache_mib": 263.5,
@@ -549,9 +549,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 12882.8
+        "rss_after_load_mib": 2240.9
       },
-      "log": "runs/memory-scaling/q4-q8kv/ctx-8192.log"
+      "log": "/results/memory-logs/q4-q8kv/ctx-8192.log"
     },
     {
       "config": "q4-q8kv",
@@ -559,19 +559,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 32768,
       "status": "ok",
-      "startup_s": 2.02,
+      "startup_s": 6.56,
       "memory": {
         "model_mib": 16332,
         "context_mib": 678,
-        "compute_mib": 156,
+        "compute_mib": 253,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 21170,
-            "self_mib": 17167,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 27742,
+            "self_mib": 17264,
             "model_mib": 16332,
             "context_mib": 678,
-            "compute_mib": 156
+            "compute_mib": 253
           }
         },
         "kv_cache_mib": 671.5,
@@ -591,9 +591,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 17714.5
+        "rss_after_load_mib": 2313.2
       },
-      "log": "runs/memory-scaling/q4-q8kv/ctx-32768.log"
+      "log": "/results/memory-logs/q4-q8kv/ctx-32768.log"
     },
     {
       "config": "q4-q8kv",
@@ -601,19 +601,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 131072,
       "status": "ok",
-      "startup_s": 2.03,
+      "startup_s": 6.55,
       "memory": {
         "model_mib": 16332,
         "context_mib": 2310,
-        "compute_mib": 156,
+        "compute_mib": 541,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 19538,
-            "self_mib": 18799,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 25822,
+            "self_mib": 19184,
             "model_mib": 16332,
             "context_mib": 2310,
-            "compute_mib": 156
+            "compute_mib": 541
           }
         },
         "kv_cache_mib": 2303.5,
@@ -633,9 +633,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 19363.3
+        "rss_after_load_mib": 2607.1
       },
-      "log": "runs/memory-scaling/q4-q8kv/ctx-131072.log"
+      "log": "/results/memory-logs/q4-q8kv/ctx-131072.log"
     },
     {
       "config": "q4-q8kv",
@@ -643,19 +643,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 262144,
       "status": "ok",
-      "startup_s": 2.02,
+      "startup_s": 6.59,
       "memory": {
         "model_mib": 16332,
         "context_mib": 4486,
-        "compute_mib": 156,
+        "compute_mib": 925,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 17362,
-            "self_mib": 20975,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 23262,
+            "self_mib": 21744,
             "model_mib": 16332,
             "context_mib": 4486,
-            "compute_mib": 156
+            "compute_mib": 925
           }
         },
         "kv_cache_mib": 4479.5,
@@ -675,9 +675,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 21537.8
+        "rss_after_load_mib": 2999.8
       },
-      "log": "runs/memory-scaling/q4-q8kv/ctx-262144.log"
+      "log": "/results/memory-logs/q4-q8kv/ctx-262144.log"
     },
     {
       "config": "ref-q4kv",
@@ -685,19 +685,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 8192,
       "status": "ok",
-      "startup_s": 12.6,
+      "startup_s": 8.72,
       "memory": {
         "model_mib": 20913,
         "context_mib": 146,
-        "compute_mib": 156,
+        "compute_mib": 180,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 17121,
-            "self_mib": 21216,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 23766,
+            "self_mib": 21240,
             "model_mib": 20913,
             "context_mib": 146,
-            "compute_mib": 156
+            "compute_mib": 180
           }
         },
         "kv_cache_mib": 139.5,
@@ -717,9 +717,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 10112.0
+        "rss_after_load_mib": 2661.8
       },
-      "log": "runs/memory-scaling/ref-q4kv/ctx-8192.log"
+      "log": "/results/memory-logs/ref-q4kv/ctx-8192.log"
     },
     {
       "config": "ref-q4kv",
@@ -727,19 +727,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 32768,
       "status": "ok",
-      "startup_s": 2.53,
+      "startup_s": 8.8,
       "memory": {
         "model_mib": 20913,
         "context_mib": 362,
-        "compute_mib": 156,
+        "compute_mib": 252,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 16905,
-            "self_mib": 21432,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 23478,
+            "self_mib": 21528,
             "model_mib": 20913,
             "context_mib": 362,
-            "compute_mib": 156
+            "compute_mib": 252
           }
         },
         "kv_cache_mib": 355.5,
@@ -759,9 +759,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 22385.9
+        "rss_after_load_mib": 2739.9
       },
-      "log": "runs/memory-scaling/ref-q4kv/ctx-32768.log"
+      "log": "/results/memory-logs/ref-q4kv/ctx-32768.log"
     },
     {
       "config": "ref-q4kv",
@@ -769,19 +769,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 131072,
       "status": "ok",
-      "startup_s": 2.02,
+      "startup_s": 8.71,
       "memory": {
         "model_mib": 20913,
         "context_mib": 1226,
-        "compute_mib": 156,
+        "compute_mib": 540,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 16041,
-            "self_mib": 22296,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 22326,
+            "self_mib": 22680,
             "model_mib": 20913,
             "context_mib": 1226,
-            "compute_mib": 156
+            "compute_mib": 540
           }
         },
         "kv_cache_mib": 1219.5,
@@ -801,9 +801,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 23270.2
+        "rss_after_load_mib": 3028.2
       },
-      "log": "runs/memory-scaling/ref-q4kv/ctx-131072.log"
+      "log": "/results/memory-logs/ref-q4kv/ctx-131072.log"
     },
     {
       "config": "ref-q4kv",
@@ -811,19 +811,19 @@
       "model": "Inkling-2-Mini-UD-Q8_K_XL.gguf",
       "ctx_size": 262144,
       "status": "ok",
-      "startup_s": 2.03,
+      "startup_s": 8.82,
       "memory": {
         "model_mib": 20913,
         "context_mib": 2378,
-        "compute_mib": 156,
+        "compute_mib": 924,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 14889,
-            "self_mib": 23448,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 20790,
+            "self_mib": 24216,
             "model_mib": 20913,
             "context_mib": 2378,
-            "compute_mib": 156
+            "compute_mib": 924
           }
         },
         "kv_cache_mib": 2371.5,
@@ -843,9 +843,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 24433.3
+        "rss_after_load_mib": 3422.8
       },
-      "log": "runs/memory-scaling/ref-q4kv/ctx-262144.log"
+      "log": "/results/memory-logs/ref-q4kv/ctx-262144.log"
     },
     {
       "config": "q4-q4kv",
@@ -853,19 +853,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 8192,
       "status": "ok",
-      "startup_s": 9.59,
+      "startup_s": 6.64,
       "memory": {
         "model_mib": 16332,
         "context_mib": 146,
-        "compute_mib": 156,
+        "compute_mib": 181,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 21702,
-            "self_mib": 16635,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 28346,
+            "self_mib": 16660,
             "model_mib": 16332,
             "context_mib": 146,
-            "compute_mib": 156
+            "compute_mib": 181
           }
         },
         "kv_cache_mib": 139.5,
@@ -885,9 +885,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 9228.0
+        "rss_after_load_mib": 2241.7
       },
-      "log": "runs/memory-scaling/q4-q4kv/ctx-8192.log"
+      "log": "/results/memory-logs/q4-q4kv/ctx-8192.log"
     },
     {
       "config": "q4-q4kv",
@@ -895,19 +895,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 32768,
       "status": "ok",
-      "startup_s": 2.02,
+      "startup_s": 6.53,
       "memory": {
         "model_mib": 16332,
         "context_mib": 362,
-        "compute_mib": 156,
+        "compute_mib": 253,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 21486,
-            "self_mib": 16851,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 28058,
+            "self_mib": 16948,
             "model_mib": 16332,
             "context_mib": 362,
-            "compute_mib": 156
+            "compute_mib": 253
           }
         },
         "kv_cache_mib": 355.5,
@@ -927,9 +927,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 17399.0
+        "rss_after_load_mib": 2314.4
       },
-      "log": "runs/memory-scaling/q4-q4kv/ctx-32768.log"
+      "log": "/results/memory-logs/q4-q4kv/ctx-32768.log"
     },
     {
       "config": "q4-q4kv",
@@ -937,19 +937,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 131072,
       "status": "ok",
-      "startup_s": 2.04,
+      "startup_s": 7.04,
       "memory": {
         "model_mib": 16332,
         "context_mib": 1226,
-        "compute_mib": 156,
+        "compute_mib": 541,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 20622,
-            "self_mib": 17715,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 26906,
+            "self_mib": 18100,
             "model_mib": 16332,
             "context_mib": 1226,
-            "compute_mib": 156
+            "compute_mib": 541
           }
         },
         "kv_cache_mib": 1219.5,
@@ -969,9 +969,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 18275.2
+        "rss_after_load_mib": 2610.0
       },
-      "log": "runs/memory-scaling/q4-q4kv/ctx-131072.log"
+      "log": "/results/memory-logs/q4-q4kv/ctx-131072.log"
     },
     {
       "config": "q4-q4kv",
@@ -979,19 +979,19 @@
       "model": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
       "ctx_size": 262144,
       "status": "ok",
-      "startup_s": 2.03,
+      "startup_s": 7.18,
       "memory": {
         "model_mib": 16332,
         "context_mib": 2378,
-        "compute_mib": 156,
+        "compute_mib": 925,
         "device_rows": {
-          "MTL0": {
-            "total_mib": 38338,
-            "free_mib": 19470,
-            "self_mib": 18867,
+          "CUDA0": {
+            "total_mib": 45508,
+            "free_mib": 25370,
+            "self_mib": 19636,
             "model_mib": 16332,
             "context_mib": 2378,
-            "compute_mib": 156
+            "compute_mib": 925
           }
         },
         "kv_cache_mib": 2371.5,
@@ -1011,9 +1011,9 @@
             "size_mib": 3.66
           }
         ],
-        "rss_after_load_mib": 19430.6
+        "rss_after_load_mib": 2996.8
       },
-      "log": "runs/memory-scaling/q4-q4kv/ctx-262144.log"
+      "log": "/results/memory-logs/q4-q4kv/ctx-262144.log"
     }
   ]
 }

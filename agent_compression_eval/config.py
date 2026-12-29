@@ -36,22 +36,22 @@ class StudySpec:
     memory_path: Path
 
 
-def default_v1_spec() -> StudySpec:
-    """The frozen v1 study configuration."""
+def default_study_spec() -> StudySpec:
+    """The canonical study configuration."""
     return StudySpec(
-        name="v1",
+        name="study",
         cases_path=DEFAULT_CASES,
         configs_path=DEFAULT_CONFIGS,
         rubric_path=DEFAULT_RUBRIC,
         runs_dir=PROJECT_ROOT / "runs",
         results_dir=RESULTS_DIR,
-        seeds=(101, 202, 303),
-        stage_a_run="2026-12-28-greedy",
-        stage_b_run_prefix="2026-12-28-sampling-",
+        seeds=(101, 202, 303, 404, 505),
+        stage_a_run="greedy",
+        stage_b_run_prefix="sampling-",
         stage_b_primary_configs=("ref-f16kv", "q4-f16kv", "ref-q8kv", "q4-q8kv"),
         stochastic_exclude_categories=("long_context",),
         stage_c_config="ref-f16kv",
-        stage_c_repeat_run="2026-12-28-greedy-repeat",
+        stage_c_repeat_run="greedy-repeat",
         memory_path=RESULTS_DIR / "memory-scaling.json",
     )
 
@@ -62,9 +62,9 @@ def _resolve_project_path(value: str | Path) -> Path:
 
 
 def load_study_spec(path: str | Path | None = None) -> StudySpec:
-    """Load a study specification JSON file, or return the v1 default."""
+    """Load a study specification JSON file, or return the default spec."""
     if path is None:
-        return default_v1_spec()
+        return default_study_spec()
     raw = load_json(Path(path))
     return StudySpec(
         name=raw.get("name", Path(path).stem),
@@ -73,7 +73,7 @@ def load_study_spec(path: str | Path | None = None) -> StudySpec:
         rubric_path=_resolve_project_path(raw.get("rubric", "rubric.json")),
         runs_dir=_resolve_project_path(raw.get("runs_dir", "runs")),
         results_dir=_resolve_project_path(raw.get("results_dir", "results")),
-        seeds=tuple(int(seed) for seed in raw.get("seeds", [101, 202, 303])),
+        seeds=tuple(int(seed) for seed in raw.get("seeds", [101, 202, 303, 404, 505])),
         stage_a_run=raw.get("stage_a_run", "greedy"),
         stage_b_run_prefix=raw.get("stage_b_run_prefix", "sampling-"),
         stage_b_primary_configs=tuple(

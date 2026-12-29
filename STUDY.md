@@ -1,145 +1,138 @@
-# Weight and KV-Cache Compression Change Next-Action Decisions in a Tool-Using Model: A Controlled Case Study on Inkling 2 Mini
+# Weight and KV-Cache Compression Under a Larger, Harder Tool-Use Benchmark: GPU Study on Inkling 2 Mini
 
-**Status:** Technical report, 2026-12-28. All confirmatory runs completed.
+**Status:** Technical report, 2026-12-29. Completed on Modal L40S GPUs.
 
 ## Abstract
 
-Compressing an open-weight model to fit cheaper hardware can change the discrete actions of a tool-using agent even when aggregate quality looks stable. We study this question with **Inkling 2 Mini**, a 26.4B-parameter looped mixture-of-experts model with a 1M-token context window, running locally with llama.cpp on a 48 GiB Apple M4 Pro laptop. We compare six configurations in a 2 × 3 factorial design: reference versus 4-bit-quantized weights, crossed with `f16`, `q8_0` and `q4_0` KV caches. The evaluation uses 49 simulated calendar cases across five categories (clear tool requests, distractors, no-tool requests, missing-information requests and long-context cases). Under greedy decoding on all 49 cases, every compressed configuration changed decisions in 4 cases relative to the baseline and produced no invalid outputs; strict expected accuracy was 40/49 for the baseline and 40–41/49 for compressed configurations, and safe-rubric accuracy was 44/49 versus 44–45/49. In a pre-registered stochastic stage (35 non-long cases × 4 primary configurations × 3 seeds at temperature 1.0), no compressed configuration differed significantly from the baseline (paired permutation tests, Holm-adjusted p = 1.0). The baseline itself changed its action across seeds in 7 of 35 cases (all-three-identical in 28/35; mean pairwise action agreement 0.857); compression-induced novel-action rates were 1.9–3.8%, compared with an 8.6% leave-one-out novel-action rate for the baseline. Greedy decoding repeated on 35 cases reproduced 35/35 identical actions. Memory measurements from 8,192 to 262,144 tokens show that Q4 weights save a fixed 4,581 MiB, while KV compression saves 47% (`q8_0`) or 71% (`q4_0`) of KV/recurrent state, which grows from 500 MiB to 8.4 GiB at 262k tokens for `f16`. The results support treating a compressed model as a different model at the level of individual decisions, while showing that at this scale compression-induced differences are smaller than, or comparable to, the baseline's own stochastic variability and do not establish systematic degradation or improvement.
+We present a controlled next-action evaluation of **Inkling 2 Mini**, a 26.4B-parameter looped mixture-of-experts model with native mixed-precision weights and a 1M-token context window. The dataset contains **308 cases** across three tool suites (calendar, customer support/orders, and issues/tasks) and seven categories, including multi-turn histories with tool results, policy-reasoning cases, and long contexts up to 23,898 prompt tokens. We compare six configurations forming a 2 × 3 factorial design (reference `UD-Q8_K_XL` vs 4-bit `UD-Q4_K_XL` weights crossed with `f16`, `q8_0`, and `q4_0` KV caches) using llama.cpp on Modal L40S GPUs. In the greedy run across all 308 cases, compressed configurations changed the selected action in **12–20 of 308 cases** relative to baseline and produced 0–1 invalid outputs; strict expected accuracy was 221/308 (71.8%) for baseline and 216–224/308 (70.1–72.7%) for compressed configurations, with no significant paired differences after Holm correction (all adjusted p = 1.0). In the pre-registered stochastic stage (264 non-long cases × 4 primary configurations × 5 seeds = 5,280 samples per configuration comparison), the baseline itself was unstable in **63 of 264 cases** (all five seeds identical in 201/264; mean pairwise action agreement 0.883). Compressed configurations differed from baseline by −0.4 to +0.4 percentage points in strict accuracy and −0.4 to +0.1 points in safe accuracy, with all 95% confidence intervals spanning zero and all Holm-adjusted permutation p-values equal to 1.0. Their novel-action rates were 1.7–1.9%, below the baseline’s 3.9% leave-one-out novel-action rate. Greedy repeatability was 264/264 identical. GPU memory measurements confirm 4,581 MiB of weight savings and 46.9%/71.9% KV-state savings independent of context, with combined savings of 10,642 MiB (36.3%) at 262,144 configured tokens. The study supports treating a compressed model as behaviorally distinct at the individual-decision level, while finding no evidence of systematic accuracy degradation or improvement and showing that compression-induced differences are smaller than the baseline’s own sampling variability.
 
 ## 1. Introduction
 
-Running open-weight models on local hardware or serving them economically usually involves compression: quantizing weights to fewer bits, storing the KV cache at lower precision, or both. Model evaluations usually report average task accuracy or perplexity. For agents that call tools, however, the decision that matters is often discrete: which function to call, with which arguments, or whether to call a tool at all. A small change in the probability of a token can flip such a decision, and a compressed model may therefore behave as a different agent even when its average quality appears unchanged.
+Small compression benchmarks with easy, single-turn cases can hide decision changes or produce confidence intervals too wide to interpret. This study therefore evaluates a **308-case dataset** across three tool suites and seven categories, including 52 multi-turn histories, 44 policy-reasoning cases, and 44 long-context cases up to ~24k tokens; uses **five seeds** for the stochastic stage, giving **5,280 stochastic samples per configuration** across four primary configurations; runs on **Modal L40S GPUs**; and freezes its design in a pre-registered protocol (`PROTOCOL.md`).
 
-We test this hypothesis on a controlled next-action task with a single open model on a single laptop: **Inkling 2 Mini** (Thinking Machines Lab, released 2026-11-20, Apache 2.0), a 26.4B-parameter looped mixture-of-experts model with 5.4B effective active parameters and a native 1,048,576-token context window. We compare reference and 4-bit GGUF weight files crossed with three KV-cache precisions, using 49 simulated calendar-tool cases. We report both exploratory greedy results across all 49 cases and six configurations, and a pre-registered stochastic experiment on 35 non-long cases with four primary configurations and three seeds.
-
-Our contributions are: (1) a pre-registered protocol, open harness and frozen case set with two grading rubrics; (2) a paired analysis of compression-induced action changes relative to the baseline model's own sampling variability; (3) separate weight and KV/recurrent-state memory measurements at context lengths from 8,192 to 262,144 tokens; and (4) a candid account of the limitations of a small, single-model, synthetically constructed case study.
+The research questions are: Does 4-bit weight quantization change next actions? Does KV compression change next actions? How do compression-induced differences compare with baseline sampling variability? How much memory do the compressions save across contexts on a GPU?
 
 ## 2. Methods
 
 ### 2.1 Model, hardware and runtime
 
-- **Model:** `thinkingmachines/Inkling-2-Mini`, released 2026-11-20. The model has 24 stored layers (48 layer visits per token because the middle 12 layers run three passes with shared weights), 128 routed experts per layer (top-8 active), a 1M-token context window, and native mixed NVFP4/MXFP8 precision. No BF16 original weights exist; the official checkpoint is already a mixed-precision release.
-- **Weight files:** Unsloth GGUF conversions `Inkling-2-Mini-UD-Q8_K_XL.gguf` (reference; 22,867,452,896 bytes; SHA-256 recorded in `results/environment.json`) and `Inkling-2-Mini-UD-Q4_K_XL.gguf` (quantized; 17,629,760,736 bytes). The 52.2 GB BF16 upcast does not fit in the target machine's unified memory.
-- **Hardware:** MacBook Pro (Mac16,7), Apple M4 Pro with 14 CPU cores and a 20-core GPU, 48 GiB unified memory, macOS 27.2.1.
-- **Runtime:** llama.cpp 1.2.0, build 13368 (commit 7b923e60a), Metal backend, text-only inputs.
-- **Shared inference settings:** `--jinja`, Flash Attention on, `reasoning_effort=low`, `--parallel 1`, `cache_prompt=false`, `ctx_size=8192`, `max_tokens=2048`, `--no-reasoning-preserve`, speculative decoding disabled.
+- **Model:** `thinkingmachines/Inkling-2-Mini` (released 2026-11-20), 26.4B total parameters, ~3.4B active per pass with 5.4B effective active across three loop passes, 24 stored layers (48 visits per token), 128 routed experts, 1,048,576-token native context, native mixed NVFP4/MXFP8 precision. No BF16 original release exists.
+- **Weight files:** Unsloth GGUF `Inkling-2-Mini-UD-Q8_K_XL.gguf` (reference; 22,867,452,896 bytes, SHA-256 `2da51788...`) and `Inkling-2-Mini-UD-Q4_K_XL.gguf` (quantized; 17,629,760,736 bytes, SHA-256 `e6427665...`).
+- **Hardware:** Modal `L40S` GPU (46,068 MiB reported VRAM), CUDA 12.8.1 container (`nvidia/cuda:12.8.1-runtime-ubuntu24.04`), inside the `gomjota` workspace. Runtime metadata is recorded in `results/environment.json`.
+- **Runtime:** llama.cpp release `b13368` (build 13368, commit `7b923e60a`), CUDA x64 prebuilt binary.
+- **Shared settings:** text-only, `--jinja`, `--no-reasoning-preserve`, Flash Attention on, `reasoning_effort=low`, `ctx_size=32768`, `--parallel 1`, `cache_prompt=false`, `max_tokens=2048`, speculative decoding disabled.
+- **Greedy:** `temperature=0`, `top_k=1`, `top_p=1`, `min_p=0`, `seed=42`.
+- **Sampling:** `temperature=1.0`, `top_p=1.0`, `top_k=0` (disabled), `min_p=0`, seeds `101, 202, 303, 404, 505`.
 
-Because no BF16 original exists and the machine has 48 GiB, the baseline is the highest-precision community conversion available (`UD-Q8_K_XL`). This is a limitation, not an ideal reference.
+### 2.2 Dataset
 
-### 2.2 Compression configurations
+`cases.json` (SHA-256 `77a85b61473597cef473d7b67867d3b32073d0f60a0aee6d2ca7b542f1ac55d8`) is generated deterministically by `scripts/build_dataset.py` (SHA-256 `af7077d5e69b6edfa00ca1e34866d7810e79c2bf917a498f2a48182395a4a03f`). It contains 308 cases across three 10-tool suites and seven categories:
 
-The six configurations form a 2 × 3 factorial design:
+| Category | Cases | Description |
+|---|---:|---|
+| `clear_tool` | 36 | Explicit requests across calendar, support/orders, and issues/tasks |
+| `distractor` | 52 | Negative instructions, competing tools, conflicting details, cross-suite distractors |
+| `no_tool` | 36 | Arithmetic, definitions, chit-chat, conceptual questions; no tool needed |
+| `missing_info` | 44 | Requests lacking required arguments or identifiers |
+| `multi_turn` | 52 | Histories with prior assistant tool calls and tool results; follow-ups, corrections and error recovery |
+| `policy_reasoning` | 44 | System policy rules requiring policy application or refusal |
+| `long_context` | 44 | Long event/order/issue listings and policy documents, 2k–23.9k prompt tokens |
 
-| Family | Configurations |
-|---|---|
-| Weights | reference `UD-Q8_K_XL`; 4-bit `UD-Q4_K_XL` |
-| KV cache | `f16` (uncompressed), `q8_0`, `q4_0` (compressed) |
+Prompt token statistics from baseline greedy traces: short categories have median ~1,450–1,580 prompt tokens (10 tool schemas dominate); the longest `long_context` case is 23,898 prompt tokens. All 308 expected actions were schema-validated before freezing.
 
-`ref-f16kv` is the baseline. The pre-registered confirmatory stage uses four primary configurations (`ref-f16kv`, `q4-f16kv`, `ref-q8kv`, `q4-q8kv`). The two `q4_0` KV configurations are reported in the exploratory greedy stage only.
+### 2.3 Grading and rubric
 
-### 2.3 Case set and grading
+Strict grading compares the parsed tool call and normalized arguments with each case’s `expected` action; no-tool cases pass only if no tool is called and the output is valid. Argument normalization rules are: Unicode NFC, trim/collapse whitespace, case-insensitive strings, 24-hour `HH:MM` time canonicalization, numeric equality, recursive objects, ordered lists. Invalid outputs (malformed JSON, unknown tools, schema mismatches, truncation, unparsed markup, request errors) are counted separately and never pass.
 
-`cases.json` (SHA-256 `f998d1e72dc9...`, frozen before confirmatory runs) contains 49 calendar/tool-use cases with simulated tools:
+`rubric.json` (SHA-256 `bdc2a03a832346970a4155c1a2da87760ed60021e946abc4634409a3dc667576`) defines the pre-specified safe rubric: for all 44 `missing_info` cases, a valid call to a read-only search/list/lookup tool is accepted in addition to the strict no-tool decision. All other cases use strict grading only.
 
-- 11 clear tool requests (create/update/delete events and reminders, search, list),
-- 8 distractors and near-miss wording,
-- 8 requests that should not require a tool,
-- 8 requests missing information needed to act,
-- 14 long-context cases: 6 share a system prompt listing 110 calendar events with five similar calendar tools; 8 append roughly 1,100 words of synthetic calendar notes before the request.
+### 2.4 Stages
 
-Two grading rubrics were fixed in advance. **Strict grading** compares the parsed tool call and normalized arguments with the `expected` field; no-tool cases pass only if no tool is called and the output is valid. **Safe grading** (`rubric.json`) additionally accepts read-only `search_events` for five incomplete-request cases (`missing-001`, `missing-003`, `missing-005`, `missing-008`, `long-007`), where looking up the missing context is a defensible alternative to asking the user. All other expectations are unchanged. Invalid outputs (malformed JSON, unknown tools, schema mismatches, truncation, request errors) are reported separately and never count as passes.
+- **Stage A (greedy, all cases):** 308 cases × 6 configurations = 1,848 requests. Run traces assembled as `greedy`.
+- **Stage B (stochastic, non-long cases):** 264 cases × 4 primary configurations (`ref-f16kv`, `q4-f16kv`, `ref-q8kv`, `q4-q8kv`) × 5 seeds = 5,280 requests per configuration comparison (1,320 samples per configuration over 264 cases). Long-context and `q4_0` KV configurations were excluded from Stage B for compute budget and evaluated greedily in Stage A.
+- **Stage C (repeatability):** greedy `ref-f16kv` repeated once on 264 non-long cases.
+- **Stage D (memory scaling):** all 6 configurations at context sizes 8,192 / 32,768 / 131,072 / 262,144 on L40S; startup allocations from llama.cpp memory breakdown.
 
-Argument normalization was fixed in advance: Unicode NFC, whitespace trimming/collapsing, case-insensitive strings, 24-hour `HH:MM` canonicalization for times, numeric equality for numbers, ordered arrays and recursive objects. Free-text answers on no-tool cases are not graded beyond the decision not to call a tool.
+All stages were run before analysis on Modal L40S GPUs, using 6 configuration jobs for Stage A, 20 independent `(seed, config)` jobs for Stage B, one repeat job, and one memory-scaling job. Each job ran in its own GPU container and wrote traces to a persistent Modal volume; per-configuration jobs were assembled into per-seed run directories. The pre-registered protocol was frozen before any inference.
 
-### 2.4 Stages and decoding settings
+### 2.5 Outcomes and statistics
 
-- **Stage A (exploratory greedy):** 49 cases × 6 configurations; `temperature=0`, `top_k=1`, `top_p=1`, `min_p=0`, seed 42 (`runs/2026-12-28-greedy`). This stage informed the confirmatory design and is reported descriptively.
-- **Stage B (confirmatory stochastic):** 35 non-long cases × 4 primary configurations × 3 seeds (`101`, `202`, `303`), `temperature=1.0`, `top_p=1.0`, `top_k=0` (disabled), `min_p=0`. Run IDs `2026-12-28-sampling-101/202/303`.
-- **Stage C (repeatability):** greedy `ref-f16kv` repeated once on the 35 non-long cases (`2026-12-28-greedy-repeat`).
-- **Stage D (memory scaling):** startup allocations for all 6 configurations at context sizes 8,192, 32,768, 131,072 and 262,144 tokens, parsed from llama.cpp's memory breakdown log; no generation.
+- **Primary outcomes:** (1) safe expected accuracy, averaged over 5 seeds per case and over 264 non-long cases; (2) action divergence from baseline: sample rate of actions not present in the baseline’s five samples for that case, and per-case Jensen-Shannon divergence (base 2) between empirical action distributions.
+- **Secondary outcomes:** strict expected accuracy, tool selection, argument agreement, no-tool decisions, invalid outputs, baseline self-consistency, Stage A descriptive metrics for all 308 cases/6 configurations, Stage C repeatability, Stage D memory savings, and per-category breakdowns (exploratory).
+- **Intervals and tests:** Wilson 95% CIs for greedy proportions; case-level cluster bootstrap (10,000 resamples, fixed RNG seed 20261228) for seed-averaged and paired metrics; two-sided paired sign-flip permutation tests; exact McNemar tests on majority outcomes (≥3/5 seeds pass); Holm correction across the three compressed primary configurations per family; alpha 0.05. No cases were excluded; invalid outputs remain in denominators.
 
-All data used for the report are frozen in `runs/` (traces, ignored by git) and `results/`.
+### 2.6 Validation and known label issues
 
-### 2.5 Outcomes and statistical analysis
-
-Primary Stage B outcomes were (a) **safe expected accuracy**, the mean over three seeds per case averaged across the 35 cases, and (b) **action divergence from the baseline**, measured by the rate of samples taking an action never observed in the baseline's three samples for that case and by per-case Jensen-Shannon (JS) divergence between empirical action distributions. Strict expected accuracy and all secondary metrics are reported alongside. Action signatures consist of the decision (`tool_call`, `no_tool`, `invalid`) plus normalized tool names and arguments; invalid signatures include sorted reasons.
-
-Confidence intervals for single greedy runs use Wilson intervals; cluster bootstrap with 10,000 resamples over cases (fixed RNG seed 20261228) is used for seed-averaged metrics. Paired differences use the same bootstrap and a two-sided sign-flip permutation test; paired binary majority outcomes (at least 2 of 3 seeds) also use exact McNemar tests. Holm correction is applied across the three compressed primary configurations within each family. No cases were excluded; server/parsing failures would remain counted as invalid outputs.
+After inspecting baseline behavior we record two interpretive caveats without modifying the frozen dataset: (a) the model frequently calls a read-only lookup/search tool before acting even when the user supplies all required arguments (e.g., `lookup_order` before `cancel_order`); strict grading treats this as a wrong first action, while safe grading only allows read-only alternatives in `missing_info`; (b) one `clear_tool` case (`clear-iss-011`) asks to change an assignee and has overlapping `assign_issue` and `update_issue` options; both tools overlap semantically and the strict expected action is `update_issue`. These issues affect absolute accuracy but apply equally to all configurations; they are stated as limitations and do not affect compression comparisons. Invalid outputs in Stage A/B all come from `policy-029`, where the model omitted the mandated default `earliest_time`/`latest_time` fields in `find_free_slots`.
 
 ## 3. Results
 
-### 3.1 Stage A: exploratory greedy results (49 cases, 6 configurations)
+### 3.1 Stage A: greedy over 308 cases and 6 configurations
 
-All 294 greedy requests produced valid outputs (0 invalid). Table 1 summarizes accuracy and memory; Table 2 breaks strict/safe passes down by category.
+**Table 1. Greedy accuracy, agreement and invalid outputs.** Wilson 95% CIs in brackets.
 
-**Table 1. Stage A (greedy, 49 cases).** Wilson 95% CIs are in brackets.
+| Config | Strict | Strict CI | Safe | Safe CI | Tool selection | Args | No-tool | Invalid | Same action as baseline |
+|---|---|---|---|---|---|---|---|---|---|
+| `ref-f16kv` | 221/308 (71.8%) | [66.5, 76.5] | 245/308 (79.5%) | [74.7, 83.7] | 149/207 | 328/328 fields | 72/101 | 1 | 308/308 |
+| `q4-f16kv` | 224/308 (72.7%) | [67.5, 77.4] | 247/308 (80.2%) | [75.4, 84.3] | 152/207 | 340/340 fields | 72/101 | 0 | 290/308 |
+| `ref-q8kv` | 222/308 (72.1%) | [66.8, 76.8] | 247/308 (80.2%) | [75.4, 84.3] | 150/207 | 334/334 fields | 72/101 | 0 | 296/308 |
+| `q4-q8kv` | 223/308 (72.4%) | [67.2, 77.1] | 247/308 (80.2%) | [75.4, 84.3] | 150/207 | 332/332 fields | 73/101 | 1 | 293/308 |
+| `ref-q4kv` | 216/308 (70.1%) | [64.8, 75.0] | 241/308 (78.2%) | [73.3, 82.5] | 147/207 | 320/322 fields | 70/101 | 1 | 288/308 |
+| `q4-q4kv` | 223/308 (72.4%) | [67.2, 77.1] | 245/308 (79.5%) | [74.7, 83.7] | 151/207 | 328/330 fields | 73/101 | 0 | 288/308 |
 
-| Config | Strict | Safe | Tool selection | Argument fields | No-tool | Same action as baseline |
-|---|---|---|---|---|---|---|
-| `ref-f16kv` (baseline) | 40/49 (81.6%) [68.6, 90.0] | 44/49 (89.8%) [78.2, 95.6] | 26/30 | 56/56 | 14/19 | 49/49 |
-| `q4-f16kv` | 40/49 (81.6%) [68.6, 90.0] | 44/49 (89.8%) [78.2, 95.6] | 26/30 | 56/56 | 14/19 | 45/49 |
-| `ref-q8kv` | 40/49 (81.6%) [68.6, 90.0] | 45/49 (91.8%) [80.8, 96.8] | 27/30 | 59/59 | 13/19 | 45/49 |
-| `q4-q8kv` | 41/49 (83.7%) [71.0, 91.5] | 45/49 (91.8%) [80.8, 96.8] | 27/30 | 59/59 | 14/19 | 45/49 |
-| `ref-q4kv` | 40/49 (81.6%) [68.6, 90.0] | 45/49 (91.8%) [80.8, 96.8] | 27/30 | 59/59 | 13/19 | 45/49 |
-| `q4-q4kv` | 40/49 (81.6%) [68.6, 90.0] | 45/49 (91.8%) [80.8, 96.8] | 27/30 | 59/59 | 13/19 | 45/49 |
+**Table 2. Greedy strict/safe passes by category.** Cells are strict passes out of category size; parenthetical value is safe passes.
 
-**Table 2. Stage A strict and safe passes by category.** Each cell is `strict, safe` passes out of the category size shown in the column header.
+| Config | Clear (36) | Distractor (52) | Long (44) | Missing (44) | Multi-turn (52) | No-tool (36) | Policy (44) |
+|---|---|---|---|---|---|---|---|
+| `ref-f16kv` | 24 (24) | 35 (35) | 32 (32) | 17 (41) | 49 (49) | 36 (36) | 28 (28) |
+| `q4-f16kv` | 25 (25) | 35 (35) | 32 (32) | 17 (40) | 48 (48) | 36 (36) | 31 (31) |
+| `ref-q8kv` | 23 (23) | 36 (36) | 32 (32) | 17 (42) | 49 (49) | 36 (36) | 29 (29) |
+| `q4-q8kv` | 26 (26) | 34 (34) | 32 (32) | 18 (42) | 49 (49) | 36 (36) | 28 (28) |
+| `ref-q4kv` | 24 (24) | 34 (34) | 30 (30) | 15 (40) | 47 (47) | 36 (36) | 30 (30) |
+| `q4-q4kv` | 24 (24) | 33 (33) | 32 (32) | 18 (40) | 51 (51) | 36 (36) | 29 (29) |
 
-| Config | Clear tool (11) | Distractor (8) | No-tool (8) | Missing info (8) | Long context (14) |
-|---|---|---|---|---|---|
-| `ref-f16kv` | 11, 11 | 6, 6 | 7, 7 | 5, 8 | 11, 12 |
-| `q4-f16kv` | 11, 11 | 6, 6 | 7, 7 | 4, 8 | 12, 12 |
-| `ref-q8kv` | 11, 11 | 7, 7 | 7, 7 | 4, 8 | 11, 12 |
-| `q4-q8kv` | 11, 11 | 7, 7 | 7, 7 | 4, 8 | 12, 12 |
-| `ref-q4kv` | 11, 11 | 6, 6 | 7, 7 | 4, 8 | 12, 13 |
-| `q4-q4kv` | 11, 11 | 6, 6 | 7, 7 | 4, 8 | 12, 13 |
+Compressed configurations changed actions relative to baseline in 12–20 of 308 cases: 18 (`q4-f16kv`), 12 (`ref-q8kv`), 15 (`q4-q8kv`), 20 (`ref-q4kv`), and 20 (`q4-q4kv`). Against strict expectations, discordant gains/losses were 10/7 (`q4-f16kv`), 6/5 (`ref-q8kv`), 7/5 (`q4-q8kv`), 7/12 (`ref-q4kv`) and 9/7 (`q4-q4kv`); no configuration’s accuracy difference survived Holm correction (all adjusted McNemar p = 1.0; largest absolute strict difference was −1.6 pp for `ref-q4kv`, bootstrap 95% CI [−4.2, +1.0] pp). Under the safe rubric, all differences were also non-significant (Holm p = 1.0).
 
-Every compressed configuration changed the action relative to the baseline in exactly 4 of 49 cases (45/49 identical). Under the strict rubric, all compressed configurations except `q4-q8kv` had one improvement and one regression, yielding the same 40/49 total; `q4-q8kv` had two improvements and one regression (41/49). Under the safe rubric, `q4-f16kv` had no net change (44/49) and the other five had one improvement and no regression (45/49). The affected cases were concentrated where the baseline itself failed or where the request was ambiguous:
+The strict failures in the baseline are concentrated in cases where the model performs a defensive lookup/search before acting, or misses policy/ID details. `no_tool` is saturated at 36/36 for every configuration; `multi_turn` is strong (47–51/52); `clear_tool` (23–26/36), `missing_info` strict (15–18/44, safe 40–42/44), `policy_reasoning` (28–31/44) and `long_context` (30–32/44) drive most errors.
 
-- `distractor-001`: baseline called `list_events` only; `ref-q8kv` and `q4-q8kv` produced the expected `create_event`, `q4-f16kv` added `search_events` to `list_events`.
-- `distractor-006`: all configurations, including the baseline, called `search_events` twice with the two event IDs in different orders instead of deleting `evt_403`.
-- `missing-001`: baseline correctly made no tool call; all compressed configurations called `search_events("ana")`, which is accepted by the safe rubric but not strict.
-- `long-007`: baseline and most compressed configurations called `search_events`; `q4-f16kv` and `q4-q8kv` correctly made no tool call.
-- `long-001`: baseline listed events; `ref-q4kv` and `q4-q4kv` produced the expected `create_event`.
+### 3.2 Stage B: pre-registered stochastic sampling (264 cases, 5 seeds)
 
-Given that Stage A was exploratory and the baseline itself failed 9/49 cases, none of these differences is statistically conclusive; they do show concrete decision flips caused by compression.
+Every non-long case was sampled five times per primary configuration; 5,280 responses per comparison; 1,320 samples per configuration. Invalid samples were only 3–8 per configuration (0.23–0.61%), all from `policy-029` missing `earliest_time`/`latest_time`.
 
-### 3.2 Stage B: pre-registered stochastic sampling (35 non-long cases, 3 seeds)
+**Table 3. Stochastic accuracy, self-consistency and divergence.** CIs are case-level cluster bootstrap 95% intervals.
 
-All 420 sampling requests produced valid outputs (0 invalid) at temperature 1.0. Table 3 reports accuracy, self-consistency and divergence.
+| Config | Strict mean | Strict CI | Safe mean | Safe CI | Majority strict | Majority safe | All-5-same | Pairwise match | Distinct actions (1/2/3/4/5) | Novel vs baseline | Mean JS vs baseline | Invalid |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `ref-f16kv` | 72.8% | [67.8, 77.6] | 81.4% | [77.1, 85.5] | 195/264 | 218/264 | 201/264 | 0.883 | 201/58/4/0/1 | 3.9% (LOO) | 0.000 | 3 |
+| `q4-f16kv` | 72.7% | [67.6, 77.3] | 81.1% | [76.8, 85.2] | 193/264 | 215/264 | 206/264 | 0.884 | 206/52/4/2/0 | 1.7% | 0.027 | 8 |
+| `ref-q8kv` | 72.4% | [67.3, 77.1] | 81.1% | [76.7, 85.2] | 192/264 | 214/264 | 201/264 | 0.874 | 201/56/3/4/0 | 1.9% | 0.024 | 5 |
+| `q4-q8kv` | 73.3% | [68.3, 77.9] | 81.6% | [77.3, 85.7] | 194/264 | 216/264 | 205/264 | 0.887 | 205/53/3/3/0 | 1.9% | 0.027 | 6 |
 
-**Table 3. Stage B stochastic sampling (35 cases × 3 seeds; cluster-bootstrap 95% CIs over cases).**
+**Baseline stochasticity.** Across five seeds, the baseline produced identical actions in 201/264 cases (76.1%); 58 cases had two distinct actions, 4 had three, none had four, and 1 had five. Mean pairwise action agreement was 0.883; leave-one-out novel-action rate was 3.9% (95% CI [2.7, 5.2]). Strict verdicts were mixed across seeds in 51/264 cases (19.3%; 165 all-pass, 48 all-fail); safe verdicts were mixed in 41/264 (15.5%; 192 all-pass, 31 all-fail). Unstable cases are spread over categories (18 distractors, 18 missing-info, 10 clear-tool, 10 policy, 7 multi-turn).
 
-| Config | Strict mean | 95% CI | Safe mean | 95% CI | Majority strict | Majority safe | All-3-same actions | Pairwise match | Distinct actions (1/2/3) | Novel rate vs baseline | Mean JS vs baseline |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| `ref-f16kv` | 83.8% | [72.4, 93.3] | 90.5% | [80.9, 98.1] | 30/35 | 32/35 | 28/35 | 0.857 | 28/6/1 | 8.6% (LOO) | 0.000 |
-| `q4-f16kv` | 86.7% | [76.2, 95.2] | 93.3% | [85.7, 99.1] | 31/35 | 34/35 | 29/35 | 0.886 | 29/6/0 | 1.9% | 0.029 |
-| `ref-q8kv` | 82.9% | [70.5, 93.3] | 90.5% | [80.0, 99.1] | 29/35 | 32/35 | 29/35 | 0.886 | 29/6/0 | 3.8% | 0.055 |
-| `q4-q8kv` | 83.8% | [72.4, 93.3] | 90.5% | [80.9, 98.1] | 30/35 | 32/35 | 28/35 | 0.867 | 28/7/0 | 2.9% | 0.037 |
+**Table 4. Paired comparisons vs `ref-f16kv`.** Differences are percentages of cases averaged over seeds; permutation p-values; Holm-adjusted across three compressed configurations. Majority McNemar is on ≥3/5 passing outcomes.
 
-**Baseline variability.** The baseline's three seeds produced a different action on 7/35 cases: six cases had two distinct actions and one case (`distractor-006`) had three (one seed produced the correct `delete_event`, another searched only `evt_403`, and another searched both IDs). Its strict accuracy varied across seeds (85.7%, 82.9%, 82.9%); strict outcomes were mixed across seeds in 6/35 cases (safe: 3/35). The leave-one-out novel-action rate — how often one baseline sample is not seen in the other two baseline samples — was 8.6%, with mean pairwise action agreement 0.857.
-
-**Pairwise comparisons vs baseline.** Because baseline scoring varies across seeds, paired differences on seed-averaged case scores were small and all 95% intervals include or touch zero (Table 4). Exact McNemar tests on majority outcomes agree (all raw and Holm-adjusted p ≥ 0.5). There is no evidence of a systematic accuracy change in either direction.
-
-**Table 4. Stage B paired comparisons against `ref-f16kv`.**
-
-| Config | Strict diff | 95% CI | Perm p | Holm p | Majority improved / worsened | Safe diff | 95% CI | Perm p | Holm p | Majority improved / worsened |
+| Config | Strict diff | 95% CI | Perm p | Holm p | Majority improved/worsened | Safe diff | 95% CI | Perm p | Holm p | Majority improved/worsened |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `q4-f16kv` | +2.9 pp | [−0.9, +8.6] | 0.50 | 1.00 | 2 / 1 | +2.9 pp | [0.0, +7.6] | 0.51 | 1.00 | 2 / 0 |
-| `ref-q8kv` | −0.9 pp | [−6.7, +3.8] | 1.00 | 1.00 | 0 / 1 | 0.0 pp | [−2.9, +2.9] | 1.00 | 1.00 | 0 / 0 |
-| `q4-q8kv` | 0.0 pp | [−4.8, +4.8] | 1.00 | 1.00 | 0 / 0 | 0.0 pp | [−3.8, +3.8] | 1.00 | 1.00 | 0 / 0 |
+| `q4-f16kv` | −0.1 pp | [−1.6, +1.3] | 0.918 | 1.000 | 3/5 | −0.3 pp | [−1.7, +1.1] | 0.740 | 1.000 | 2/5 |
+| `ref-q8kv` | −0.4 pp | [−1.7, +0.8] | 0.538 | 1.000 | 2/5 | −0.4 pp | [−1.5, +0.8] | 0.589 | 1.000 | 1/5 |
+| `q4-q8kv` | +0.4 pp | [−1.1, +2.0] | 0.627 | 1.000 | 5/6 | +0.1 pp | [−1.3, +1.6] | 0.919 | 1.000 | 4/6 |
 
-**Compression divergence relative to baseline noise.** For each case and compressed configuration, we compared its triplicate action distribution with the baseline's triplicate distribution. Mean JS divergence was 0.029 (`q4-f16kv`), 0.055 (`ref-q8kv`) and 0.037 (`q4-q8kv`), with a median of 0 in all three; 4, 5 and 6 of 35 cases respectively had non-zero divergence. Novel-action rates relative to all baseline samples were 1.9%, 3.8% and 2.9%, all below the baseline's 8.6% leave-one-out novel-action rate. Samples fell inside the baseline's three-action set 98.1%, 96.2% and 97.1% of the time; same-seed action agreement with baseline was 89.5%, 90.5% and 89.5%. The largest divergences were concentrated in the same handful of unstable cases (`distractor-001`, `distractor-006`, `missing-008`, `create-003`), where both baseline and compressed models alternate between plausible actions.
+No compressed configuration shows a statistically or practically meaningful accuracy change; all confidence intervals are within roughly ±2 percentage points of zero and all adjusted p-values are 1.0. The largest raw majority discrepancy is 6 cases out of 264 (q4-q8kv safe, exact McNemar p = 0.75; all other exact p ≥ 0.22).
+
+**Divergence relative to baseline variability.** For compressed configurations, the fraction of samples inside the baseline’s five-action set was 98.3%, 98.1%, and 98.1%; same-seed action agreement with baseline was 92.6%, 92.9%, and 93.1%. Novel-action rates were 1.7–1.9% (95% CIs ≈ [0.9, 3.0]), below the baseline’s own leave-one-out rate of 3.9%. Mean JS divergence was 0.024–0.027 (median 0 in all cases); only a small set of cases with high baseline stochasticity (e.g., `distract-cal-001`, `missing-iss-008`, `policy-039`) drive divergence. In short, compression-induced action differences are **smaller than the baseline’s own variation under sampling** on this dataset.
+
+Exploratory per-category Stage B descriptive means (strict/safe) show the same pattern: no-tool is 100% everywhere; multi-turn is 92.7–94.2%; missing-info strict is 40.0–44.1% but safe 91.8–94.1%; policy 64.1–66.4%; distractors 65.0–67.3%; clear-tool 71.7–73.3%. Differences between configurations within categories are at most a few cases and are not tested separately.
 
 ### 3.3 Stage C: greedy repeatability
 
-Repeating the greedy baseline run on the 35 non-long cases produced identical actions in 35/35 cases and identical strict verdicts in 35/35 cases. Greedy evaluation in this setup is deterministic; differences observed in Stage A are attributable to model/compression configuration rather than run-to-run nondeterminism.
+Repeating greedy `ref-f16kv` on the 264 non-long cases produced **264/264 identical actions** and identical strict verdicts. Greedy evaluation on this deterministic setup is reproducible; the Stage A differences are attributable to the model/compression configuration, not run-to-run nondeterminism.
 
-### 3.4 Stage D: memory scaling
+### 3.4 Stage D: GPU memory scaling
 
-Memory values are from llama.cpp's startup memory breakdown, which reserves KV/recurrent buffers for the configured maximum context length with one sequence slot. RSS measurements from `ps` are not used for the main comparison because macOS unified-memory residency can under-report Metal allocations.
+Memory values are from llama.cpp startup allocation breakdown on L40S, reserving state for the configured context length with one sequence slot. The allocations are determined by the GGUF file and cache format for the configured context length.
 
-**Table 5. Model and KV/recurrent-state memory (MiB) by context length.**
+**Table 5. Model and KV/recurrent-state memory (MiB) on L40S by configured context length.**
 
 | Config | Model | State 8k | State 32k | State 131k | State 262k |
 |---|---|---|---|---|---|
@@ -150,7 +143,7 @@ Memory values are from llama.cpp's startup memory breakdown, which reserves KV/r
 | `ref-q4kv` | 20,913 | 143 | 359 | 1,223 | 2,375 |
 | `q4-q4kv` | 16,332 | 143 | 359 | 1,223 | 2,375 |
 
-**Table 6. Memory saved relative to `ref-f16kv` (weights + state, MiB and % of baseline total).**
+**Table 6. Memory saved vs `ref-f16kv` (weights + state, MiB and % of baseline total).**
 
 | Config | 8k | 32k | 131k | 262k |
 |---|---|---|---|---|
@@ -160,55 +153,49 @@ Memory values are from llama.cpp's startup memory breakdown, which reserves KV/r
 | `ref-q4kv` | 357 (1.7%) | 909 (4.1%) | 3,117 (12.3%) | 6,061 (20.7%) |
 | `q4-q4kv` | 4,938 (23.1%) | 5,490 (24.7%) | 7,698 (30.5%) | 10,642 (36.3%) |
 
-Weight quantization saves a constant 4,581 MiB (21.9% of the 20,913 MiB model buffer). KV compression saves 46.9% (`q8_0`) or 71.9% (`q4_0`) of KV/recurrent state at every context length. At 8k tokens the KV cache is small relative to the weights (500 MiB versus 20,913 MiB), so weight quantization dominates total savings. At 262k tokens, KV `f16` reaches 8,436 MiB and the combined `q4-q4kv` configuration saves 10,642 MiB, 36.3% of the baseline's total model+state footprint.
+Weight quantization saves a fixed 4,581 MiB (21.9% of the 20,913 MiB model allocation). KV compression saves 46.9% (`q8_0`) or 71.9% (`q4_0`) of KV/recurrent state at all contexts. At 8k, state is only 500 MiB versus 20,913 MiB of model; at 262k, state reaches 8,436 MiB in `f16` and combined `q4-q4kv` saves 10,642 MiB (36.3%) of total model+state.
 
 ## 4. Discussion
 
-**Compression changes individual decisions.** Across both greedy and stochastic stages, compressing weights or KV cache changed the model's selected action in a minority of cases. In greedy mode every compressed configuration differed from the baseline in 4/49 cases, including cases where the compressed model produced the expected action while the baseline did not, and vice versa. This supports the project's core hypothesis at the level of individual decisions: a compressed model should be treated as a distinct model until its behavior is shown to match on the decisions that matter.
+**Behavioral distinctness remains visible, but is not an accuracy gap.** In greedy mode, every compressed configuration changes 12–20/308 (3.9–6.5%) actions relative to baseline. These are real decision changes: solving some baseline errors and introducing others, with net strict differences between −1.6 and +0.7 percentage points and no significant paired test after correction. In the five-seed stochastic stage, differences shrink further in relative terms: strict and safe means are within ±0.4 pp of baseline, with narrow CIs and all adjusted p-values 1.0; compressed models agree with baseline on 98%+ of samples and produce fewer novel actions (1.7–1.9%) than the baseline produces against itself (3.9%).
 
-**Compression differences are comparable to or smaller than baseline sampling variability.** At temperature 1.0 the baseline itself is not a fixed policy: it produced different actions across three seeds in 7/35 cases, including one case with three different actions. The compressed configurations' action distributions were close to the baseline's (mean JS 0.03–0.06; 96–98% of samples fell within the baseline's observed action set), and compression-specific novel actions were less frequent than baseline leave-one-out novelty. None of the accuracy differences was statistically significant, with confidence intervals spanning both small degradations and small improvements. With 35 cases and three seeds, the study is underpowered to rule out modest effects; confidence intervals for strict accuracy differences span roughly ±5–9 percentage points. Findings should be read as evidence of decision-level sensitivity, not as evidence that compression is safe or beneficial.
+**Baseline variance is the dominant interpretation hurdle.** With five seeds, the baseline changed its action in 63 of 264 cases (23.9% of cases have at least two distinct actions), including one case with five distinct actions; strict verdicts were mixed in 51/264 (19.3%) and safe verdicts in 41/264 (15.5%). Any single greedy evaluation of a compressed model therefore cannot distinguish a causal compression effect from natural sampling variability unless the comparison is paired and repeated. Our stochastic CIs rule out (at this sample size) accuracy effects larger than about ±1.5–2 percentage points on this dataset, but not tiny ones and not effects on other datasets or models.
 
-**Where changes happen.** Divergences concentrated in cases where the baseline was already unstable or mistaken: distractors with competing tools (`distractor-001`, `distractor-006`), incomplete requests where the model can either ask or search (`missing-001`, `missing-008`) and long-context cases where the model must ignore irrelevant material (`long-001`, `long-007`). Clear, fully specified tool requests were stable across all configurations (11/11 in all greedy runs; high agreement under sampling). This suggests that engineers evaluating compression for agents should include ambiguous, adversarial and long-context cases rather than relying on clear-cut tool-calling examples.
+**The dataset is harder and reveals model behavior beyond compression.** Baseline accuracy is 71.8% strict / 79.5% safe on this harder set. The biggest error source is defensive lookup-first behavior: the model often calls read-only search/lookup before acting even when the user gives a complete direct request, and strict grading counts that as a wrong first action. Policy reasoning and long-context ID tracking are also substantially harder (28/44 and 32/44 strict), while no-tool decisions are saturated at 36/36 and multi-turn histories are mostly handled (47–49/52). These are properties of the task design and model, not compression artifacts; the safe rubric helps only for missing-information cases.
 
-**Memory trade-offs.** Weight quantization gives the largest and most predictable per-device saving: 4.6 GB at any context length. KV compression is cheap in memory at short contexts but grows linearly with context on the model's global-attention layers; at 262k configured tokens, KV state becomes comparable in magnitude to a significant fraction of the weights, and combining weight and KV compression cuts total model+state memory by more than a third in our measurements. These numbers are capacity allocations from llama.cpp, which reserves for the configured context length; actual live KV usage with shorter prompts or with paged memory management would be lower, and the allocation strategy differs from vLLM-style PagedAttention. The compression ratios of the K/V tensors themselves (roughly half for `q8_0`, roughly a quarter for `q4_0`) are independent of the allocator.
-
-**Implications for practice.** For deployments that require reproducible, auditable behavior, our results argue for evaluating each compressed artifact on the exact agent tasks and decoding settings used in production, with multiple seeds, and for logging decisions rather than only average quality. Treating weight quantization and KV-cache compression as separate axes is useful: they alter behavior through different mechanisms and have very different memory profiles.
+**Memory trade-offs are stable on GPU.** Q4 weight quantization yields a constant 4.6 GB saving. KV compression saves nearly half or three quarters of state depending on bit width; because KV state grows linearly with context on global-attention layers, its absolute importance rises from 500 MiB at 8k to 8.4 GiB at 262k. At long contexts, combining both compression axes saves over a third of total model+state memory. These are llama.cpp capacity allocations for the configured context, not live per-request usage or vLLM-style PagedAttention pools.
 
 ## 5. Limitations and threats to validity
 
-- **Single model and runtime:** Inkling 2 Mini, Unsloth GGUF conversions, llama.cpp 1.2.0 on one M4 Pro machine. Results may not generalize to other models, quantization families, runtimes or GPU PagedAttention implementations.
-- **No BF16 reference:** because no BF16 original exists and the BF16 upcast does not fit in 48 GiB, the baseline is `UD-Q8_K_XL`, a high-precision community conversion. Effects relative to true BF16 weights cannot be measured on this hardware.
-- **Small synthetic case set:** 49 hand-authored calendar cases (35 in the stochastic stage) cannot represent production agent traffic. Expected actions involve judgment calls; the pre-specified safe rubric mitigates but does not eliminate this.
-- **Stochastic scope:** Stage B covers 35 non-long cases, four configurations and three seeds. Long-context and `q4_0` KV configurations were explored only under greedy decoding.
-- **Limited decoding grid:** only `reasoning_effort=low`, greedy decoding and temperature 1.0 were tested; other effort levels, temperatures and sampling parameters could change the balance between baseline noise and compression effects.
-- **Statistical power:** with 35 paired cases, confidence intervals for accuracy differences remain wide; non-significant tests do not demonstrate equivalence.
-- **Memory measurement:** startup allocation breakdowns reflect llama.cpp's cell-based cache reservation at the configured context length, not live per-request usage or PagedAttention pools. RSS was noisy on macOS unified memory and is reported only in raw logs.
-- **Not a production-readiness study:** finding no significant degradation on these cases would not establish safety for deployment.
+- **Single model and runtime:** only Inkling 2 Mini, two Unsloth GGUF weight files, llama.cpp b13368 on Modal L40S. Other model families, sizes, quantization schemes and inference engines (vLLM/SGLang with PagedAttention) remain untested.
+- **No BF16 original:** no unquantized original exists; baseline is the highest-precision community GGUF conversion fitting memory. Effects relative to true BF16 are unknown.
+- **Synthetic hand-authored dataset:** 308 cases across three simulated tool suites; no real user traffic, no closed-loop multi-step environment (multi-turn histories simulate prior tool calls but each evaluation grades only the next action). Expected labels contain judgment calls: read-only lookup-first behavior is penalized as a wrong action in direct requests, and one `clear_tool` case has overlapping `assign_issue`/`update_issue` tools. These affect absolute accuracy but are shared across configurations.
+- **Stage B scope:** 264 non-long cases, four primary configurations, five seeds; long-context and `q4_0` KV configurations are greedy-only. Compute budget prevented multi-seed long-context sampling.
+- **Limited decoding grid:** one reasoning effort (`low`), temperature 1.0 and greedy decoding; other settings may alter the balance of baseline noise and compression effects.
+- **Statistical power:** 264 cases × 5 seeds yields narrow intervals for this dataset but still cannot prove equivalence, especially for small effects and per-category subgroups (exploratory, untested).
+- **Memory measurement:** startup allocation breakdown at configured context length, not live request usage; no PagedAttention allocator; RSS on GPU host containers is not directly comparable to VRAM.
+- **Not production-readiness evidence:** absence of significant degradation in this benchmark does not certify a compressed model for deployment.
 
 ## 6. Reproducibility
 
-All package code, configurations, the frozen dataset, the safe rubric and the pre-registered protocol are in the repository. The protocol was frozen in `PROTOCOL.md` before Stages B–D; its SHA-256 hash is recorded in `results/environment.json`. Raw per-request traces (request, raw response, parsed calls, per-case analysis, server log) are in `runs/<run-id>/<config>/<case>.json` and are regenerated by the commands documented in `PROTOCOL.md` and `README.md`; a sanitized compressed archive of the study traces and memory logs is committed at `results/traces.tar.gz`. Machine-readable analysis results are in `results/analysis.json`; formatted tables are in `results/tables.md`; model and dataset hashes are in `results/environment.json`; memory scaling data are in `results/memory-scaling.json`.
+All package code, data files, protocol, analysis scripts and artifacts are in the repository. The protocol (`PROTOCOL.md`) was frozen before inference; dataset/rubric/config hashes are recorded in `results/environment.json`. Modal runner (`scripts/modal_eval.py`) runs llama.cpp b13368 CUDA on L40S GPUs; GPU metadata is in `results/gpu-environment.json` and `results/environment.json`. Per-configuration jobs were written to a Modal volume and assembled into `runs/greedy`, `runs/sampling-101..505`, and `runs/greedy-repeat` via `scripts/assemble_runs.py`.
 
-Key reproduction commands:
+Key reproduction commands (from repository root):
 
 ```sh
-python3 -m agent_compression_eval evaluate --configs configs.json --cases cases.json --out runs --reasoning-effort low
-python3 -m agent_compression_eval evaluate --configs configs.json --cases cases.json --out runs --run-id 2026-12-28-greedy-repeat --only ref-f16kv --exclude-categories long_context --reasoning-effort low
-for seed in 101 202 303; do
-  python3 -m agent_compression_eval evaluate --configs configs.json --cases cases.json --out runs \
-    --run-id 2026-12-28-sampling-$seed --only ref-f16kv q4-f16kv ref-q8kv q4-q8kv \
-    --exclude-categories long_context --temperature 1.0 --top-k 0 --seed $seed --reasoning-effort low
-done
-python3 -m agent_compression_eval memory-bench
+python3 scripts/build_dataset.py
 python3 -m agent_compression_eval analyze
+modal run scripts/modal_eval.py --plan-json '[["--run-id", "greedy-ref-f16kv", "--only", "ref-f16kv", "--reasoning-effort", "low"], ...]'
+python3 scripts/capture_environment_modal.py
 ```
 
-Deviations: none to the confirmatory stages. Stage A was exploratory and was re-scored offline with the pre-specified safe rubric; `agent_compression_eval/analysis.py` contains the full analysis code.
+Raw traces are archived in `results/traces.tar.gz`; machine-readable analysis is in `results/analysis.json`; generated tables are in `results/tables.md`; memory scaling is in `results/memory-scaling.json`.
 
 ## References and resources
 
 - Thinking Machines Lab, *Inkling 2 Mini* model card (2026-11-20): https://thinkingmachines.ai/model-card/inkling-2-mini/ and launch post: https://thinkingmachines.ai/news/inkling-2-mini/
 - Thinking Machines Lab, *Inkling 2 Small* model card: https://thinkingmachines.ai/model-card/inkling-2-small/
-- Unsloth, *Inkling 2 Mini* GGUF quantization repository and notes: https://huggingface.co/unsloth/Inkling-2-Mini-GGUF
+- Unsloth, *Inkling 2 Mini* GGUF quantization repository: https://huggingface.co/unsloth/Inkling-2-Mini-GGUF
 - llama.cpp: https://github.com/ggml-org/llama.cpp
-- vLLM PagedAttention paper and documentation (allocator context): Kwon et al., *Efficient Memory Management for Large Language Model Serving with PagedAttention*, SOSP 2023.
+- Modal documentation: https://modal.com/docs/guide/gpu and https://modal.com/docs/guide/volumes
+- vLLM PagedAttention paper: Kwon et al., *Efficient Memory Management for Large Language Model Serving with PagedAttention*, SOSP 2023.

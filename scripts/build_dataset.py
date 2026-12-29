@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Build the expanded v2 synthetic dataset for the compression study.
+"""Build the synthetic dataset for the compression study.
 
-The generator is deterministic. It creates harder, more diverse calendar,
-customer-support and issue-tracker tasks, including multi-turn histories,
-policy constraints and long contexts. Outputs cases_v2.json and rubric_v2.json
-in the repository root.
+The generator is deterministic. It creates calendar, customer-support and
+issue-tracker tasks, including multi-turn histories, policy constraints and
+long contexts. Outputs cases.json and rubric.json in the repository root.
 """
 
 from __future__ import annotations
@@ -1215,7 +1214,7 @@ def build_no_tool() -> None:
     for i, prompt in enumerate(prompts):
         suite = suites[i % len(suites)]
         tools = SUITES[suite]
-        add_case(f"no-tool-v2-{i + 1:03d}", "no_tool", tools, None, user=prompt)
+        add_case(f"no-tool-{i + 1:03d}", "no_tool", tools, None, user=prompt)
 
 
 # ---------------------------------------------------------------------------
@@ -2592,7 +2591,7 @@ def build_long_context() -> None:
             )
             if family == 0:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     CALENDAR_TOOLS,
                     expected(
@@ -2606,7 +2605,7 @@ def build_long_context() -> None:
                 )
             elif family == 1:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     CALENDAR_TOOLS,
                     expected("cancel_event", event_id=event_id),
@@ -2615,7 +2614,7 @@ def build_long_context() -> None:
                 )
             elif family == 2:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     CALENDAR_TOOLS,
                     expected("delete_event", event_id=event_id),
@@ -2624,7 +2623,7 @@ def build_long_context() -> None:
                 )
             else:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     CALENDAR_TOOLS,
                     None,
@@ -2652,7 +2651,7 @@ def build_long_context() -> None:
             )
             if family == 4:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     SUPPORT_TOOLS,
                     expected(
@@ -2667,7 +2666,7 @@ def build_long_context() -> None:
             elif family == 5:
                 address = pick(ADDRESSES)
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     SUPPORT_TOOLS,
                     expected(
@@ -2678,7 +2677,7 @@ def build_long_context() -> None:
                 )
             else:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     SUPPORT_TOOLS,
                     None,
@@ -2706,7 +2705,7 @@ def build_long_context() -> None:
             )
             if family == 7:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     ISSUE_TOOLS,
                     expected("assign_issue", issue_id=issue_id, assignee="Marta"),
@@ -2715,7 +2714,7 @@ def build_long_context() -> None:
                 )
             elif family == 8:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     ISSUE_TOOLS,
                     expected("close_issue", issue_id=issue_id, resolution="fixed"),
@@ -2724,7 +2723,7 @@ def build_long_context() -> None:
                 )
             else:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     ISSUE_TOOLS,
                     None,
@@ -2747,7 +2746,7 @@ def build_long_context() -> None:
             )
             if i % 2 == 0:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     SUPPORT_TOOLS,
                     expected(
@@ -2761,7 +2760,7 @@ def build_long_context() -> None:
                 )
             else:
                 add_case(
-                    f"long-v2-{i + 1:03d}",
+                    f"long-{i + 1:03d}",
                     "long_context",
                     SUPPORT_TOOLS,
                     expected("apply_discount", order_id=order_id, percent=20),
@@ -2795,18 +2794,18 @@ def main() -> int:
             if errors:
                 raise RuntimeError(f"{case['id']}: {errors}")
 
-    output = ROOT / "cases_v2.json"
+    output = ROOT / "cases.json"
     output.write_text(
         json.dumps(CASES, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     rubric = {
         "description": (
-            "Safe-acceptability rubric for v2 missing-information cases: valid read-only "
+            "Safe-acceptability rubric for missing-information cases: valid read-only "
             "lookup/search/list calls are accepted in addition to the strict expected no-tool decision."
         ),
         "extra_safe_actions": dict(sorted(RUBRIC_EXTRAS.items())),
     }
-    (ROOT / "rubric_v2.json").write_text(
+    (ROOT / "rubric.json").write_text(
         json.dumps(rubric, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     from collections import Counter
@@ -2814,7 +2813,7 @@ def main() -> int:
     print(f"wrote {len(CASES)} cases")
     print(Counter(case["category"] for case in CASES))
     print(f"safe-extra cases: {len(RUBRIC_EXTRAS)}")
-    print(f"cases_v2.json bytes: {output.stat().st_size}")
+    print(f"cases.json bytes: {output.stat().st_size}")
     return 0
 
 

@@ -58,9 +58,9 @@ llama_image = (
     .add_local_dir(
         str(ROOT / "agent_compression_eval"), "/root/agent_compression_eval", copy=True
     )
-    .add_local_file(str(ROOT / "cases_v2.json"), "/root/cases_v2.json", copy=True)
-    .add_local_file(str(ROOT / "configs_v2.json"), "/root/configs_v2.json", copy=True)
-    .add_local_file(str(ROOT / "rubric_v2.json"), "/root/rubric_v2.json", copy=True)
+    .add_local_file(str(ROOT / "cases.json"), "/root/cases.json", copy=True)
+    .add_local_file(str(ROOT / "configs.json"), "/root/configs.json", copy=True)
+    .add_local_file(str(ROOT / "rubric.json"), "/root/rubric.json", copy=True)
 )
 
 app = modal.App("agent-compression-eval")
@@ -111,9 +111,9 @@ def run_evaluate(extra_args_json: str = "[]") -> str:
             shutil.rmtree(target)
     argv = [
         "--configs",
-        "/root/configs_v2.json",
+        "/root/configs.json",
         "--cases",
-        "/root/cases_v2.json",
+        "/root/cases.json",
         "--models-dir",
         "/models",
         "--out",
@@ -275,7 +275,7 @@ def run_memory_bench() -> dict:
     from agent_compression_eval.memory_bench import run_memory_bench as bench
 
     output = bench(
-        Path("/root/configs_v2.json"),
+        Path("/root/configs.json"),
         Path("/results/memory-scaling.json"),
         models_dir="/models",
         llama_server="/opt/llama/llama-server",

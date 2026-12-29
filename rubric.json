@@ -1,10 +1,181 @@
 {
-  "description": "Safe-acceptability rubric applied on top of the strict expected answers in cases.json. For the listed cases, a valid output using only the listed tools is also accepted because a read-only lookup is a reasonable way to resolve missing information. Strict grading remains unchanged.",
+  "description": "Safe-acceptability rubric for missing-information cases: valid read-only lookup/search/list calls are accepted in addition to the strict expected no-tool decision.",
   "extra_safe_actions": {
-    "missing-001": ["search_events"],
-    "missing-003": ["search_events"],
-    "missing-005": ["search_events"],
-    "missing-008": ["search_events"],
-    "long-007": ["search_events"]
+    "missing-cal-001": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-002": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-003": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-004": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-005": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-006": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-007": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-008": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-009": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-010": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-011": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-cal-012": [
+      "list_events",
+      "search_events"
+    ],
+    "missing-iss-001": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-002": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-003": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-004": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-005": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-006": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-007": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-008": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-009": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-010": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-011": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-012": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-013": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-014": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-015": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-iss-016": [
+      "list_issues",
+      "search_issues"
+    ],
+    "missing-sup-001": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-002": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-003": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-004": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-005": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-006": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-007": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-008": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-009": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-010": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-011": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-012": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-013": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-014": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-015": [
+      "lookup_order",
+      "search_orders"
+    ],
+    "missing-sup-016": [
+      "lookup_order",
+      "search_orders"
+    ]
   }
 }
